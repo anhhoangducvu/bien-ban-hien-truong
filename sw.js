@@ -1,6 +1,6 @@
 /* Lập Biên bản Hiện trường – lưu đệm để mở được khi mất sóng.
    Mỗi lần cập nhật index.html, tăng PHIEN_BAN để máy người dùng tải bản mới. */
-const PHIEN_BAN = "bbht-2.5";
+const PHIEN_BAN = "bbht-2.8";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(PHIEN_BAN).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== PHIEN_BAN).map(k => caches.delete(k))))); self.clients.claim(); });
