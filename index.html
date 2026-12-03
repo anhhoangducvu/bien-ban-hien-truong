@@ -149,6 +149,8 @@ textarea{min-height:92px;resize:vertical}
 .gn-row .tg{flex:none;border:1px solid #cdd2e0;background:#fff;border-radius:8px;padding:9px 6px;font-size:13.5px;font-weight:600;width:50px}
 .gn-row .tg.sao{background:var(--soft2);color:var(--indigo)}
 .gn-row .x{flex:none;border:0;background:none;color:var(--mute);font-size:18px;width:26px}
+.yk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.yk-chips .chip{font-size:13px;padding:6px 10px;text-align:left}
 .switch{display:flex;align-items:center;gap:8px;font-size:14.5px;margin-top:10px}
 .switch input{width:20px;height:20px;accent-color:var(--indigo);flex:none}
 .note.e{background:#fdecec;border-color:var(--err);color:#8a1c1c}
@@ -216,6 +218,7 @@ textarea{min-height:92px;resize:vertical}
     <h2><span class="n"><span>1</span></span>Thông tin chung</h2>
     <label class="f">Dự án</label>
     <select id="fDuAn"></select>
+    <div class="btns" style="margin-top:6px"><button type="button" class="btn o s" id="btnEditPj">✏️ Sửa thông tin dự án</button></div>
     <div class="row">
       <div><label class="f">Ngày lập</label><input id="fNgay" type="date"></div>
       <div><label class="f">Giờ</label><input id="fGio" type="time"></div>
@@ -251,11 +254,11 @@ textarea{min-height:92px;resize:vertical}
       <input data-x="canCu" list="dlCanCu" placeholder="VD: Bản vẽ KC-05 được phê duyệt">
     </div>
     <div class="seg" id="modeSeg" style="margin-top:12px">
-      <button data-m="lib" class="on">Chọn nhanh</button>
+      <button data-m="ai" class="on">✨ AI soạn</button>
+      <button data-m="lib">Chọn nhanh</button>
       <button data-m="tpl">Khung câu</button>
-      <button data-m="ai">AI soạn</button>
     </div>
-    <div id="m-lib">
+    <div id="m-lib" class="hidden">
       <div class="hint" style="margin-bottom:4px" id="libHint">Tích các tồn tại gặp phải → bấm "Đưa vào". Yêu cầu khắc phục tự điền.</div>
       <div id="libList"></div>
       <div class="btns" style="margin-top:10px"><button class="btn c" id="btnLibApply">Đưa vào</button><button class="btn o s" id="btnLibAdd">+ Câu của tôi</button></div>
@@ -267,7 +270,7 @@ textarea{min-height:92px;resize:vertical}
       <textarea id="tYeuCau" placeholder="Mỗi dòng một yêu cầu. VD: Chèn kín, gia cố lại cốp pha"></textarea>
       <div class="btns" style="margin-top:10px"><button class="btn c" id="btnTplApply">Ghép vào</button></div>
     </div>
-    <div id="m-ai" class="hidden">
+    <div id="m-ai">
       <div id="aiState"></div>
       <label class="f">Ghi chú nhanh (gõ tắt, không dấu, hoặc bấm 🎤 trên bàn phím để nói)</label>
       <textarea id="aRaw" placeholder="VD: tang 5 cong nhan k doi mu, k deo day an toan, lan can mep san chua co. yc khac phuc ngay"></textarea>
@@ -406,12 +409,19 @@ textarea{min-height:92px;resize:vertical}
     <div class="hint">Không cần nhập đủ ngay: tên mới gõ trong phiếu sẽ tự được thêm vào hồ sơ dự án.</div>
     <div class="btns" style="margin-top:12px"><button class="btn p" id="btnPjSave">Lưu dự án</button><button class="btn o" id="btnPjCancel">Đóng</button></div>
   </div>
+  <div class="card hidden" id="pjShareBox">
+    <h2 id="pjShareTitle">Gửi hồ sơ dự án cho anh em</h2>
+    <div class="note">Anh em nhận được tin nhắn này chỉ cần: <b>sao chép cả tin nhắn</b> → mở app → tab <b>Dự án</b> → <b>Nạp hồ sơ dự án</b> → <b>📋 Dán từ bộ nhớ</b>. Dự án, nhà thầu, danh sách cán bộ các bên sẽ có ngay.</div>
+    <textarea id="pjShareText" readonly style="min-height:110px;font-size:13px"></textarea>
+    <div class="btns" style="margin-top:10px"><button class="btn c" id="btnShareSend">📤 Gửi qua Zalo…</button><button class="btn p" id="btnShareCopy">📋 Sao chép</button><button class="btn o s" id="btnShareFile">⬇ Tải file</button><button class="btn o s" id="btnShareClose">Đóng</button></div>
+  </div>
   <div class="card hidden" id="pjImportBox">
     <h2>Nạp hồ sơ dự án</h2>
-    <div class="hint">Chọn file hồ sơ dự án (.json) nhận qua Zalo, hoặc dán mã hồ sơ dự án.</div>
-    <div class="btns" style="margin:8px 0"><button class="btn o" id="btnPjPickFile">Chọn file…</button></div>
-    <textarea id="pjCode" placeholder="Dán mã bắt đầu bằng BBHT1:"></textarea>
-    <div class="btns" style="margin-top:8px"><button class="btn p" id="btnPjDoImport">Nạp</button><button class="btn o" id="btnPjImportClose">Đóng</button></div>
+    <div class="hint">Sao chép tin nhắn chứa mã hồ sơ dự án (bắt đầu bằng BBHT1:) trong Zalo, rồi bấm nút dưới đây.</div>
+    <div class="btns" style="margin:10px 0"><button class="btn c" id="btnPjPaste">📋 Dán từ bộ nhớ và nạp</button></div>
+    <div class="hint">Hoặc dán tay vào ô dưới rồi bấm Nạp:</div>
+    <textarea id="pjCode" placeholder="Dán tin nhắn hoặc mã BBHT1:…"></textarea>
+    <div class="btns" style="margin-top:8px"><button class="btn p" id="btnPjDoImport">Nạp</button><button class="btn o s" id="btnPjPickFile">Chọn file .json…</button><button class="btn o s" id="btnPjImportClose">Đóng</button></div>
   </div>
 </section>
 
@@ -499,7 +509,7 @@ textarea{min-height:92px;resize:vertical}
    ===================================================================== */
 
 /* ---------------------------- CẤU HÌNH ---------------------------- */
-const PHIEN_BAN = "2.0 (03/12/2026)";
+const PHIEN_BAN = "2.2 (03/12/2026)";
 const MAT_KHAU_SHA256 = "3b2cb881c0bf3047bc0416222ec0070d5e5ca5526c5d22dd4be4d37a695aa59b";          // SHA-256 của mật khẩu (mặc định: texo2026)
 const DON_VI_TVGS_MAC_DINH = "Công ty Cổ phần TEXO Tư vấn và Đầu tư";
 /* Cổng AI của VPĐT (chuẩn tương thích OpenAI). Để trống khi VPĐT chưa mở cổng.
@@ -600,6 +610,18 @@ const BEN_THEO_LOAI = {
   BBHT:[{k:"NT",ten:"Nhà thầu",mo:1,yk:1},{k:"TVGS",ten:"Tư vấn giám sát",mo:1,yk:1},{k:"CDT",ten:"Chủ đầu tư",yk:1},{k:"KHAC",ten:"Đơn vị khác",yk:1}],
   NCR: [{k:"TVGS",ten:"TVGS phát hành",mo:1},{k:"NT",ten:"Nhà thầu nhận NCR",mo:1,yk:1},{k:"CDT",ten:"Chủ đầu tư"}]
 };
+/* Ý kiến mẫu theo bên – chạm là điền */
+const Y_KIEN_MAU = {
+  NT:  ["Nhà thầu tiếp thu và khắc phục theo yêu cầu.","Nhà thầu tiếp thu, khắc phục trong thời hạn yêu cầu và báo cáo TVGS kiểm tra lại.","Nhà thầu thống nhất với nội dung biên bản."],
+  TVGS:["Yêu cầu Nhà thầu khắc phục và báo cáo TVGS kiểm tra lại.","TVGS sẽ kiểm tra lại sau khi Nhà thầu khắc phục."],
+  CDT: ["Chủ đầu tư thống nhất với ý kiến của TVGS; yêu cầu Nhà thầu thực hiện nghiêm túc.","Chủ đầu tư thống nhất với nội dung biên bản."],
+  KHAC:["Thống nhất với nội dung biên bản."]
+};
+/* Viết tắt tự mở rộng trong TÊN ĐƠN VỊ (khớp cả cụm, không phân biệt hoa/thường). Cụm dài đặt trước. */
+const VIET_TAT = [
+  ["c.ty","Công ty"],["cty","Công ty"],["ctcp","Công ty Cổ phần"],["công ty cp","Công ty Cổ phần"],["công ty cổ phần","Công ty Cổ phần"],
+  ["công ty tnhh","Công ty TNHH"],["tnhh","TNHH"],["mtv","MTV"],["jsc","JSC"]
+];
 const HAN = ["Ngay trong ngày","Trong 24 giờ","Trong 03 ngày","Trong 07 ngày"];
 
 /* NCR */
@@ -649,9 +671,19 @@ function nowHM(){const d=new Date();return pad(d.getHours())+":"+pad(d.getMinute
 function viDate(iso){if(!iso)return"";const [y,m,d]=iso.split("-");return d+"/"+m+"/"+y;}
 function initials(name){const w=String(name||"").trim().split(/\s+/).filter(Boolean);if(!w.length)return"XX";
   const s=w.map(x=>x[0]).join("").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/gi,"D").toUpperCase();return s.slice(-3);}
-function uniqPush(arr,v,max=60){v=String(v||"").trim();if(!v)return arr;const i=arr.findIndex(x=>x.toLowerCase()===v.toLowerCase());if(i>=0)arr.splice(i,1);arr.unshift(v);return arr.slice(0,max);}
+/* Chống trùng: so khớp không phân biệt hoa/thường, dấu, khoảng trắng; giữ cách viết đã lưu */
+function nkey(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/gi,"d").toLowerCase().replace(/[.,;:]/g," ").replace(/\s+/g," ").trim();}
+function clean(s){return String(s||"").replace(/\s+/g," ").trim();}
+function uniqList(arr){const seen=new Set(),out=[];for(const v of arr||[]){const t=clean(v),k=nkey(t);if(k&&!seen.has(k)){seen.add(k);out.push(t);}}return out;}
+function uniqPush(arr,v,max=60){v=clean(v);if(!v)return arr;arr=(arr||[]).slice();const i=arr.findIndex(x=>nkey(x)===nkey(v));if(i>=0){v=arr[i];arr.splice(i,1);}arr.unshift(v);return arr.slice(0,max);}
+function snap(v,list){const k=nkey(v);if(!k)return clean(v);return (list||[]).find(x=>nkey(x)===k)||clean(v);}
+/* Tên người: viết hoa chữ đầu mỗi từ */
+function fixPerson(s){return clean(s).split(" ").map(w=>w?w.charAt(0).toLocaleUpperCase("vi")+w.slice(1).toLocaleLowerCase("vi"):w).join(" ");}
+/* Tên đơn vị: mở viết tắt quen thuộc, viết hoa chữ cái đầu, giữ nguyên chữ người dùng đã viết hoa (TEXO…) */
+function fixOrg(s){s=clean(s);if(!s)return s;for(const [a,b] of VIET_TAT){const re=new RegExp("(^|\\s)"+a.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?=\\s|$)","gi");s=s.replace(re,(m,sp)=>sp+b);}return s.charAt(0).toLocaleUpperCase("vi")+s.slice(1);}
 function fillDL(id,arr){$(id).innerHTML=(arr||[]).map(v=>`<option value="${esc(v)}">`).join("");}
 function download(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}
+function b64utf8(s){return btoa(unescape(encodeURIComponent(s)));}
 function safeName(s){return String(s||"").replace(/[\\/:*?"<>|#&']/g," ").replace(/\s+/g," ").trim().slice(0,70);}
 
 /* ---------------------------- IndexedDB cho biên bản ---------------------------- */
@@ -680,7 +712,24 @@ function projects(){return store.get("projects",[]);}
 function saveProjects(a){store.set("projects",a);}
 function curProject(){const id=$("#fDuAn").value;return projects().find(p=>p.id===id);}
 function blankProject(){return{id:uid(),ten:"",diaDiem:"",cdt:"",tvgs:DON_VI_TVGS_MAC_DINH,nhaThau:[],nguoi:{NT:[],TVGS:[],CDT:[],KHAC:[]},viTri:[],veViec:[],pairs:{},khacDonVi:[],taiLieu:[],canCu:[]};}
-function normProject(p){const b=blankProject();p={...b,...p};p.nguoi={...b.nguoi,...(p.nguoi||{})};return p;}
+function normProject(p){const b=blankProject();p={...b,...p};p.nguoi={...b.nguoi,...(p.nguoi||{})};
+  ["nhaThau","viTri","veViec","taiLieu","canCu","khacDonVi"].forEach(k=>p[k]=uniqList(p[k])); Object.keys(p.nguoi).forEach(k=>p.nguoi[k]=uniqList(p.nguoi[k]));
+  const pr={}; Object.entries(p.pairs||{}).forEach(([k,v])=>{const nk=nkey(k); if(nk&&!pr[nk]) pr[nk]=v;}); p.pairs=pr; return p;}
+/* Chuẩn hóa ô vừa gõ xong: chống trùng với danh sách đã lưu, viết hoa tên người, mở viết tắt tên đơn vị */
+function tidyField(e){
+  const el=e.target; if(!el||!("value" in el)||["file","date","time","number","checkbox","password"].includes(el.type)||el.readOnly) return;
+  const p=normProject(curProject()||{}); const s=store.get("settings",{}); const allP=[...(s.nguoiLapList||[]),...Object.values(p.nguoi).flat()];
+  const v=el.value; let nv=v;
+  if(el.id==="fNhaThau") nv=snap(fixOrg(v),p.nhaThau);
+  else if(el.id==="fNguoiLap") nv=snap(fixPerson(v),allP);
+  else if(el.id==="fViTri") nv=snap(v,p.viTri);
+  else if(el.dataset.p==="ky"||["giao","nhan","nguoiNhan"].includes(el.dataset.x)) nv=snap(fixPerson(v),allP);
+  else if(el.dataset.p==="donVi") nv=snap(fixOrg(v),p.khacDonVi);
+  else if(el.dataset.cdt!==undefined||el.id==="pCdt"||el.id==="pTvgs") nv=fixOrg(v);
+  else if(el.dataset.f==="ten") nv=snap(v,[...p.taiLieu,...GN_TAI_LIEU]);
+  else if(["pNhaThau","pNguoiNT","pNguoiTVGS","pNguoiCDT"].includes(el.id)) nv=uniqList(v.split("\n").map(el.id==="pNhaThau"?fixOrg:fixPerson)).join("\n");
+  if(nv!==v) el.value=nv;
+}
 const BEN_CUA = {"Nhà thầu":"NT","Tư vấn giám sát":"TVGS","Chủ đầu tư":"CDT","Tư vấn thiết kế":"KHAC"};
 
 /* ---------------------------- TRẠNG THÁI PHIẾU ---------------------------- */
@@ -794,10 +843,17 @@ function renderParties(){
     return `<details class="party" data-k="${b.k}" ${open?"open":""}>
       <summary>${b.ten}<span class="who">${esc(v.ky)}</span></summary>
       ${b.k==="KHAC"?`<label class="f">Tên đơn vị</label><input data-p="donVi" value="${esc(v.donVi||"")}" placeholder="VD: Tư vấn QLDA, thầu phụ…">`:""}
-      <label class="f">Người ký</label><input data-p="ky" list="dl${b.k}" value="${esc(v.ky)}" placeholder="Chọn hoặc gõ tên">
-      ${b.yk?`<label class="f">Ý kiến</label><textarea data-p="yk" placeholder="${b.k==="NT"?"VD: Nhà thầu tiếp thu và khắc phục":"Ý kiến (nếu có)"}">${esc(v.yk)}</textarea>`:""}
+      ${b.k==="CDT"?`<label class="f">Tên Chủ đầu tư</label><input data-cdt value="${esc(normProject(curProject()||{}).cdt)}" placeholder="Tên đơn vị Chủ đầu tư – lưu luôn vào dự án">`:""}
+      <label class="f">Người ký</label><input data-p="ky" list="dl${b.k}" value="${esc(v.ky)}" placeholder="Chọn hoặc gõ tên – tên mới tự lưu vào dự án">
+      ${b.yk?`<label class="f">Ý kiến</label>
+        <div class="yk-chips">${(Y_KIEN_MAU[b.k]||[]).map((t,i)=>`<button type="button" class="chip" data-ykm="${b.k}:${i}">${esc(t)}</button>`).join("")}</div>
+        <textarea data-p="yk" style="margin-top:6px" placeholder="Chạm câu mẫu ở trên, gõ, hoặc bấm ✨ để AI gợi ý">${esc(v.yk)}</textarea>
+        <div class="btns" style="margin-top:6px"><button type="button" class="btn o s" data-ykai="${b.k}">✨ AI ${v.yk?"chỉnh ý kiến":"gợi ý ý kiến"}</button></div>
+        <div class="hidden" data-ykmsg="${b.k}"></div>`:""}
     </details>`;}).join("");
 }
+/* Cập nhật giá trị ô người ký tại chỗ, không dựng lại – giữ nguyên ô đang gõ */
+function syncParties(){ $$("#parties details").forEach(d=>{const k=d.dataset.k; d.querySelectorAll("[data-p]").forEach(el=>{ if(el!==document.activeElement) el.value=bb.yk[k][el.dataset.p]||""; }); d.querySelector(".who").textContent=bb.yk[k].ky||""; if(bb.yk[k].ky) d.open=true; }); }
 let libItems=[];
 function renderLib(){
   const k=bb.phanLoai; const mine=(store.get("myLib",{})[k])||[];
@@ -856,17 +912,17 @@ function collect(){
 }
 /* Nhà thầu đổi → tự điền những người hay ký cùng */
 function applyPairs(){
-  const p=curProject(); if(!p) return; collect(); const pr=p.pairs&&p.pairs[bb.nhaThau.toLowerCase()];
+  const p=curProject(); if(!p) return; collect(); const pr=normProject(p).pairs[nkey(bb.nhaThau)];
   if(IS("BBHT","NCR")){
     if(pr){ BEN.forEach(b=>{ if(pr[b.k]&&(b.k==="NT"||!bb.yk[b.k].ky)) bb.yk[b.k].ky=pr[b.k]; }); if(pr.khacDonVi&&!bb.yk.KHAC.donVi) bb.yk.KHAC.donVi=pr.khacDonVi; }
     if(!bb.yk.TVGS.ky && bb.nguoiLap) bb.yk.TVGS.ky=bb.nguoiLap;
-    renderParties();
+    syncParties();
   }
   if(IS("GN")) gnDefaultNames(true);
 }
 function gnDefaultNames(force){
   const p=normProject(curProject()||{}); const h=GN_HUONG.find(x=>x.k===bb.x.huong)||GN_HUONG[0];
-  const nameOf=side=> side==="Tư vấn giám sát"?bb.nguoiLap : side==="Nhà thầu"?((p.pairs[bb.nhaThau.toLowerCase()]||{}).NT||"") : side==="Chủ đầu tư"?((p.nguoi.CDT||[])[0]||""):"";
+  const nameOf=side=> side==="Tư vấn giám sát"?bb.nguoiLap : side==="Nhà thầu"?((p.pairs[nkey(bb.nhaThau)]||{}).NT||"") : side==="Chủ đầu tư"?((p.nguoi.CDT||[])[0]||""):"";
   if(force||!bb.x.giao) bb.x.giao=nameOf(h.giao)||bb.x.giao; if(force||!bb.x.nhan) bb.x.nhan=nameOf(h.nhan)||bb.x.nhan;
   $$("[data-x=giao]").forEach(e=>e.value=bb.x.giao||""); $$("[data-x=nhan]").forEach(e=>e.value=bb.x.nhan||"");
 }
@@ -987,26 +1043,33 @@ async function saveBB(silent){
     bb.so=`${tt}-${d}-${ma}-${pad(cnt[key])}`; bb.createdAt=Date.now();
   }
   bb.updatedAt=Date.now();
-  // học thông tin để lần sau đỡ gõ
-  const ps=projects(); const i=ps.findIndex(x=>x.id===p.id); const q=normProject(ps[i]);
+  learnNow();
+  const s=store.get("settings",{}); s.nguoiLap=bb.nguoiLap; s.lastProject=p.id; s.nguoiLapList=uniqPush(s.nguoiLapList||[],bb.nguoiLap,20); store.set("settings",s);
+  try{ await DB.put(JSON.parse(JSON.stringify(bb))); }catch(e){ toast("Lỗi lưu phiếu: "+e.message); return false; }
+  saveDraft(); refreshProjectLists(); $("#fSoBB").textContent="Số: "+bb.so;
+  if(!silent) toast("✅ Đã lưu "+LOAI_OF(bb.loai).day.toLowerCase()+" số "+bb.so,3000);
+  return true;
+}
+/* Học thông tin vào hồ sơ dự án (nhà thầu, cán bộ các bên, cặp người ký…) – gọi ngay khi gõ tên mới và khi lưu phiếu */
+function learnNow(){
+  if(!bb) return false; const p=curProject(); if(!p) return false;
+  const ps=projects(); const i=ps.findIndex(x=>x.id===p.id); const q=normProject(ps[i]); const before=JSON.stringify(q); const sig=o=>JSON.stringify([o.nhaThau,o.nguoi,o.viTri,o.canCu,o.taiLieu].map(x=>Array.isArray(x)?[...x].sort():Object.fromEntries(Object.entries(x).map(([k,v])=>[k,[...v].sort()])))); const sig0=sig(q);
   if(bb.nhaThau) q.nhaThau=uniqPush(q.nhaThau,bb.nhaThau); if(bb.viTri) q.viTri=uniqPush(q.viTri,bb.viTri);
+  if(bb.nguoiLap) q.nguoi.TVGS=uniqPush(q.nguoi.TVGS,bb.nguoiLap);
   if(IS("BBHT","NCR")){
-    q.veViec=uniqPush(q.veViec,bb.veViec,30);
+    if(bb.veViec) q.veViec=uniqPush(q.veViec,bb.veViec,30);
     BEN.forEach(b=>{ if(bb.yk[b.k].ky) q.nguoi[b.k]=uniqPush(q.nguoi[b.k],bb.yk[b.k].ky); });
-    q.pairs[bb.nhaThau.toLowerCase()]={NT:bb.yk.NT.ky,TVGS:bb.yk.TVGS.ky,CDT:bb.yk.CDT.ky,KHAC:bb.yk.KHAC.ky,khacDonVi:bb.yk.KHAC.donVi};
+    if(bb.nhaThau) q.pairs[nkey(bb.nhaThau)]={NT:bb.yk.NT.ky,TVGS:bb.yk.TVGS.ky,CDT:bb.yk.CDT.ky,KHAC:bb.yk.KHAC.ky,khacDonVi:bb.yk.KHAC.donVi};
     if(IS("NCR")&&bb.x.canCu) q.canCu=uniqPush(q.canCu,bb.x.canCu,20);
+    if(bb.yk.KHAC.donVi) q.khacDonVi=uniqPush(q.khacDonVi,bb.yk.KHAC.donVi,20);
   }
   if(IS("GN")){ const h=GN_HUONG.find(x=>x.k===bb.x.huong)||GN_HUONG[0];
     bb.x.rows.forEach(r=>q.taiLieu=uniqPush(q.taiLieu,r.ten,40));
     if(bb.x.giao) q.nguoi[BEN_CUA[h.giao]]=uniqPush(q.nguoi[BEN_CUA[h.giao]],bb.x.giao);
     if(bb.x.nhan) q.nguoi[BEN_CUA[h.nhan]]=uniqPush(q.nguoi[BEN_CUA[h.nhan]],bb.x.nhan); }
   if(IS("RF")&&bb.x.nguoiNhan){ const k=BEN_CUA[bb.x.guiToi]||"KHAC"; q.nguoi[k]=uniqPush(q.nguoi[k],bb.x.nguoiNhan); }
-  ps[i]=q; saveProjects(ps);
-  const s=store.get("settings",{}); s.nguoiLap=bb.nguoiLap; s.lastProject=p.id; s.nguoiLapList=uniqPush(s.nguoiLapList||[],bb.nguoiLap,20); store.set("settings",s);
-  try{ await DB.put(JSON.parse(JSON.stringify(bb))); }catch(e){ toast("Lỗi lưu phiếu: "+e.message); return false; }
-  saveDraft(); refreshProjectLists(); $("#fSoBB").textContent="Số: "+bb.so;
-  if(!silent) toast("✅ Đã lưu "+LOAI_OF(bb.loai).day.toLowerCase()+" số "+bb.so,3000);
-  return true;
+  if(JSON.stringify(q)===before) return false;
+  ps[i]=q; saveProjects(ps); refreshProjectLists(); return sig(q)!==sig0;
 }
 function newBB(){
   collect(); const keep={projectId:bb.projectId,nguoiLap:bb.nguoiLap,nhaThau:bb.nhaThau};
@@ -1326,6 +1389,19 @@ async function runAICap(btn){
       bb.anh.forEach((a,i)=>{ if(a.cap.trim()&&typeof c[i]==="string"&&c[i].trim()) a.cap=c[i].trim(); }); renderBCA(); saveDraft(); toast("✨ Đã chỉnh chú thích."); }
     catch(e){ aiMsg("#aiMsgBCA","❌ "+e.message,"e"); } });
 }
+const AI_YK=`Bạn là kỹ sư xây dựng tại Việt Nam, soạn Ý KIẾN của một bên ký trong biên bản hiện trường hoặc NCR.
+Nếu đã có ý kiến: chỉnh lại cho đúng văn phong biên bản, giữ nguyên ý. Nếu chưa có: gợi ý một ý kiến ngắn, phù hợp vai trò của bên đó và nội dung biên bản.
+Ý kiến ngắn gọn 1–3 câu, tiếng Việt có dấu, khách quan, không bịa số liệu, thời hạn hay cam kết không có trong nội dung.
+Chỉ trả về JSON: {"y_kien":"..."}`;
+const VAI_TRO={NT:"Nhà thầu thi công",TVGS:"Tư vấn giám sát",CDT:"Chủ đầu tư",KHAC:"Đơn vị khác"};
+async function runAIYk(k,btn){
+  collect(); const box=`[data-ykmsg="${k}"]`; aiMsg(box,"");
+  const yc=IS("NCR")?(bb.x.yeuCau||""):bb.yk.TVGS.yk;
+  if(!bb.noiDung.trim()&&!bb.yk[k].yk.trim()){aiMsg(box,"Biên bản chưa có nội dung để AI gợi ý ý kiến.","w");return;}
+  const user=`Bên ký: ${VAI_TRO[k]}${k==="KHAC"&&bb.yk.KHAC.donVi?" ("+bb.yk.KHAC.donVi+")":""}\nLoại phiếu: ${LOAI_OF(bb.loai).day}\nVề việc: ${bb.veViec||"(chưa có)"}\nNội dung:\n${bb.noiDung}\nYêu cầu của TVGS:\n${yc||"(không có)"}\nThời hạn: ${bb.thoiHan||"(không có)"}\nÝ kiến hiện có của bên này: ${bb.yk[k].yk||"(chưa có)"}`;
+  await withBusy(btn,async()=>{ try{ const o=parseJSONLoose(await callAI(AI_YK,user)); if(o.y_kien){ bb.yk[k].yk=String(o.y_kien).trim(); renderParties(); saveDraft(); toast("✨ Đã điền ý kiến – sửa nếu cần."); } }
+    catch(e){ aiMsg(box,"❌ "+e.message,"e"); } });
+}
 function loadAiSettingsUI(){const c=store.get("ai",{provider:"gemini",base:"",model:"",key:"",save:false});
   $("#aProv").value=c.provider||"gemini"; $("#aBase").value=c.base||""; $("#aKey").value=(c.save?c.key:sessionKey.v)||""; $("#aSave").checked=!!c.save;
   $("#aModel").innerHTML=c.model?`<option>${esc(c.model)}</option>`:`<option value="">– Bấm "Lấy danh sách model" –</option>`; toggleBase();}
@@ -1374,7 +1450,7 @@ function renderProjects(){
    :`<div class="hint">Chưa có dự án.</div>`;
 }
 function editProject(p){
-  editingPj=normProject(p||blankProject()); $("#pjEdit").classList.remove("hidden"); $("#pjImportBox").classList.add("hidden");
+  editingPj=normProject(p||blankProject()); $("#pjEdit").classList.remove("hidden"); $("#pjImportBox").classList.add("hidden"); $("#pjShareBox").classList.add("hidden");
   $("#pjEditTitle").textContent=p?"Sửa hồ sơ dự án":"Dự án mới";
   $("#pTen").value=editingPj.ten; $("#pDiaDiem").value=editingPj.diaDiem; $("#pCdt").value=editingPj.cdt; $("#pTvgs").value=editingPj.tvgs;
   $("#pNhaThau").value=editingPj.nhaThau.join("\n"); $("#pNguoiNT").value=editingPj.nguoi.NT.join("\n"); $("#pNguoiTVGS").value=editingPj.nguoi.TVGS.join("\n"); $("#pNguoiCDT").value=editingPj.nguoi.CDT.join("\n");
@@ -1388,25 +1464,42 @@ function saveProjectUI(){
   const ps=projects(); const i=ps.findIndex(x=>x.id===editingPj.id); if(i>=0) ps[i]=editingPj; else ps.push(editingPj); saveProjects(ps);
   if(bb && (!bb.projectId || i<0)) bb.projectId=editingPj.id;
   $("#pjEdit").classList.add("hidden"); renderProjects(); renderProjectSelect(); toast("Đã lưu dự án "+ten+".");
+  if(typeof editReturn!=="undefined"&&editReturn){ editReturn=false; go("lap"); fill(); }
 }
 function projectPackage(p){const q=normProject(JSON.parse(JSON.stringify(p)));return{loai:"BBHT-du-an",phienBan:1,duAn:q};}
-async function shareProject(p){
-  const pkg=projectPackage(p); const txt=JSON.stringify(pkg); const name=safeName("Du an "+p.ten)+".json";
-  const code="BBHT1:"+b64utf8(txt);
-  try{const f=new File([txt],name,{type:"application/json"}); if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Hồ sơ dự án "+p.ten,text:"Mở app Lập Biên bản Hiện trường → Dự án → Nạp hồ sơ dự án → chọn file này."});return;}}catch(e){if(e&&e.name==="AbortError")return;}
-  try{await navigator.clipboard.writeText(code);toast("Đã chép mã hồ sơ dự án – dán vào Zalo gửi anh em. File cũng đã được tải về.",4500);}catch(e){}
-  download(name,new Blob([txt],{type:"application/json"}));
+/* Gửi hồ sơ dự án: dạng TIN NHẮN chứa mã (Zalo nhận được mọi máy), kèm tùy chọn sao chép / tải file */
+let sharingPj=null;
+function shareMessage(p){
+  const txt=JSON.stringify(projectPackage(p));
+  return `Hồ sơ dự án "${p.ten}" cho app Lập Biên bản Hiện trường.\nCách nạp: sao chép cả tin nhắn này → mở app → Dự án → Nạp hồ sơ dự án → Dán từ bộ nhớ và nạp.\n\nBBHT1:${b64utf8(txt)}`;
+}
+function shareProject(p){
+  sharingPj=p; $("#pjShareTitle").textContent="Gửi hồ sơ dự án: "+p.ten; $("#pjShareText").value=shareMessage(p);
+  $("#pjShareBox").classList.remove("hidden"); $("#pjEdit").classList.add("hidden"); $("#pjImportBox").classList.add("hidden");
+  $("#pjShareBox").scrollIntoView({behavior:"smooth"});
+}
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }catch(e){}
+  const ta=$("#pjShareText"); ta.removeAttribute("readonly"); ta.focus(); ta.select(); let ok=false; try{ ok=document.execCommand("copy"); }catch(e){} ta.setAttribute("readonly",""); return ok;
+}
+async function shareSend(){
+  const t=$("#pjShareText").value;
+  if(navigator.share){ try{ await navigator.share({title:"Hồ sơ dự án "+sharingPj.ten,text:t}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
+  if(await copyText(t)) toast("Máy không mở được bảng chia sẻ – đã sao chép tin nhắn, anh/chị dán vào Zalo.",4500);
+  else toast("Hãy bấm giữ vào ô tin nhắn để sao chép thủ công.",4000);
 }
 function importProjectText(t){
   t=String(t||"").trim(); if(!t) throw new Error("Chưa có nội dung.");
-  if(t.startsWith("BBHT1:")) t=decodeURIComponent(escape(atob(t.slice(6).replace(/\s+/g,""))));
+  const m=/BBHT1:\s*([A-Za-z0-9+\/=\s]+)/.exec(t);
+  if(m) t=decodeURIComponent(escape(atob(m[1].replace(/\s+/g,""))));
+  else if(!t.startsWith("{")) throw new Error("Không tìm thấy mã BBHT1: trong nội dung đã dán.");
   const o=JSON.parse(t); const p=o.duAn||o; if(!p||!p.ten) throw new Error("Không phải hồ sơ dự án hợp lệ.");
-  const ps=projects(); const i=ps.findIndex(x=>x.id===p.id||x.ten.toLowerCase()===p.ten.toLowerCase());
+  const ps=projects(); const i=ps.findIndex(x=>x.id===p.id||nkey(x.ten)===nkey(p.ten));
   if(i>=0){ // gộp, không ghi đè thông tin máy đã học
     const a=normProject(ps[i]),b=normProject(p);
     a.diaDiem=a.diaDiem||b.diaDiem; a.cdt=a.cdt||b.cdt; a.tvgs=a.tvgs||b.tvgs;
-    a.nhaThau=[...new Set([...a.nhaThau,...b.nhaThau])]; BEN.forEach(x=>a.nguoi[x.k]=[...new Set([...a.nguoi[x.k],...b.nguoi[x.k]])]);
-    a.viTri=[...new Set([...a.viTri,...b.viTri])]; a.pairs={...b.pairs,...a.pairs}; ps[i]=a;
+    a.nhaThau=[...a.nhaThau,...b.nhaThau]; BEN.forEach(x=>a.nguoi[x.k]=[...a.nguoi[x.k],...b.nguoi[x.k]]);
+    a.viTri=[...a.viTri,...b.viTri]; a.taiLieu=[...a.taiLieu,...b.taiLieu]; a.pairs={...b.pairs,...a.pairs}; ps[i]=normProject(a);
   } else ps.push(normProject({...p,id:p.id||uid()}));
   saveProjects(ps); return p.ten;
 }
@@ -1438,26 +1531,47 @@ function go(t){
   window.scrollTo(0,0);
 }
 
+function setMode(m){ $$("#modeSeg button").forEach(x=>x.classList.toggle("on",x.dataset.m===m)); ["lib","tpl","ai"].forEach(k=>$("#m-"+k).classList.toggle("hidden",k!==m)); if(m==="ai") updateAIState(); }
+let editReturn=false;
+function openImport(){ $("#pjImportBox").classList.remove("hidden"); $("#pjEdit").classList.add("hidden"); $("#pjShareBox").classList.add("hidden"); $("#pjImportBox").scrollIntoView({behavior:"smooth"}); }
+function afterImport(n){ renderProjects(); renderProjectSelect(); $("#pjImportBox").classList.add("hidden"); toast("✅ Đã nạp dự án "+n+". Vào Lập phiếu để dùng.",3500); }
+
 /* ---------------------------- KHỞI ĐỘNG ---------------------------- */
 async function showApp(){
   $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
   const old=store.get("draft",null); if(old&&old.id&&!store.get("draft_BBHT",null)){ store.set("draft_BBHT",{...old,loai:"BBHT",anh:[]}); } if(old) store.del("draft");
-  const s=store.get("settings",{}); bb=await loadDraft(s.lastLoai||"BBHT"); _dk[bb.loai]=_phKey();
+  // gộp tên trùng sẵn có trong dữ liệu cũ
+  const ps0=projects(), ps1=ps0.map(normProject); if(JSON.stringify(ps0)!==JSON.stringify(ps1)) saveProjects(ps1);
+  const s=store.get("settings",{}); if(s.nguoiLapList){ s.nguoiLapList=uniqList(s.nguoiLapList); store.set("settings",s); }
+  bb=await loadDraft(s.lastLoai||"BBHT"); _dk[bb.loai]=_phKey();
   $("#qLoai").innerHTML=`<option value="">Tất cả loại phiếu</option>`+LOAI.map(l=>`<option value="${l.k}">${esc(l.day)}</option>`).join("");
   fill(); go("lap");
 }
 function bind(){
+  document.addEventListener("change",tidyField,true);
   $("#btnLogin").onclick=doLogin; $("#pw").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin();});
   $$("[data-go]").forEach(b=>b.addEventListener("click",()=>{go(b.dataset.go); if(b.dataset.go==="duan"&&!projects().length) editProject(null);}));
-  $("#btnImportQuick").onclick=()=>{go("duan");$("#pjImportBox").classList.remove("hidden");};
+  $("#btnImportQuick").onclick=()=>{go("duan");openImport();};
   $("#typeBar").onclick=e=>{const b=e.target.closest("button[data-t]"); if(b) switchType(b.dataset.t);};
   $("#fDuAn").onchange=()=>{collect();refreshProjectLists();updateHeader();const s=store.get("settings",{});s.lastProject=bb.projectId;store.set("settings",s);if(IS("GN"))renderGN();saveDraft();};
-  $("#fNhaThau").addEventListener("change",applyPairs);
-  $("#fNguoiLap").addEventListener("change",()=>{collect(); if(IS("BBHT","NCR")&&!bb.yk.TVGS.ky){bb.yk.TVGS.ky=bb.nguoiLap;renderParties();} if(IS("GN")) gnDefaultNames(false);});
+  $("#fNhaThau").addEventListener("change",()=>{applyPairs(); if(learnNow()) toast("Đã lưu nhà thầu mới vào dự án.");});
+  $("#fNguoiLap").addEventListener("change",()=>{collect(); if(IS("BBHT","NCR")&&!bb.yk.TVGS.ky){bb.yk.TVGS.ky=bb.nguoiLap;syncParties();} if(IS("GN")) gnDefaultNames(false);});
   $("#fPhanLoai").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;collect();const prev=bb.veViec;bb.phanLoai=bb.phanLoai===b.dataset.k?"":b.dataset.k;
     const autoNames=[...PHAN_LOAI.map(x=>x.vv),...PHAN_LOAI.map(x=>"Sự không phù hợp về "+x.ten.toLowerCase()),"Báo cáo sự không phù hợp","Biên bản hiện trường"];
     if(!prev||autoNames.includes(prev)) autoTitle(true); $("#fVeViec").value=bb.veViec; renderPhanLoai(); renderLib(); saveDraft();};
-  $("#modeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;$$("#modeSeg button").forEach(x=>x.classList.toggle("on",x===b));["lib","tpl","ai"].forEach(m=>$("#m-"+m).classList.toggle("hidden",m!==b.dataset.m));if(b.dataset.m==="ai")updateAIState();};
+  $("#modeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;setMode(b.dataset.m);};
+  $("#btnEditPj").onclick=()=>{const p=curProject(); if(!p) return; editReturn=true; go("duan"); editProject(p);};
+  // Ý kiến các bên: câu mẫu, AI, tên mới lưu ngay vào dự án
+  $("#parties").addEventListener("click",e=>{
+    const m=e.target.closest("[data-ykm]"); const a=e.target.closest("[data-ykai]");
+    if(m){ const [k,i]=m.dataset.ykm.split(":"); collect(); const t=Y_KIEN_MAU[k][+i]; const cur=bb.yk[k].yk.trim(); bb.yk[k].yk = !cur||Object.values(Y_KIEN_MAU).flat().includes(cur) ? t : cur+"\n"+t; renderParties(); saveDraft(); }
+    if(a) runAIYk(a.dataset.ykai,a);
+  });
+  $("#parties").addEventListener("change",e=>{
+    if(e.target.dataset.cdt!==undefined){ const ps=projects(); const p=curProject(); const i=ps.findIndex(x=>x.id===(p&&p.id)); if(i>=0){ ps[i].cdt=e.target.value.trim(); saveProjects(ps); updateHeader(); toast("Đã lưu tên Chủ đầu tư vào dự án."); } }
+    if(e.target.dataset.p==="ky"){ collect(); if(learnNow()) toast("Đã lưu tên mới vào dự án."); }
+  });
+  $$("[data-x=giao],[data-x=nhan],[data-x=nguoiNhan]").forEach(el=>el.addEventListener("change",()=>{collect(); if(learnNow()) toast("Đã lưu tên mới vào dự án.");}));
   $("#libList").onchange=e=>{const c=e.target.closest("input[type=checkbox]");if(!c)return;c.checked?libSel.add(c.dataset.id):libSel.delete(c.dataset.id);};
   $("#libList").onclick=e=>{const d=e.target.closest("[data-del]");if(!d)return;e.preventDefault();const k=bb.phanLoai;const ml=store.get("myLib",{});const idx=+d.dataset.del.slice(1);(ml[k]||[]).splice(idx,1);store.set("myLib",ml);libSel.clear();renderLib();};
   $("#btnLibApply").onclick=()=>{const k=bb.phanLoai;const sel=libItems.filter(x=>libSel.has(k+":"+x.id));if(!sel.length){toast("Chưa tích mục nào.");return;}composeInto(sel.map(x=>x.loi),sel.map(x=>x.yc));libSel.clear();renderLib();};
@@ -1516,12 +1630,18 @@ function bind(){
     if(b.dataset.del){if(confirm("Xóa hẳn phiếu này khỏi máy? Không khôi phục được (trừ khi có file sao lưu).")){await DB.del(b.dataset.del);renderRecords();toast("Đã xóa.");}}
   };
   // Dự án
-  $("#btnPjNew").onclick=()=>editProject(null); $("#btnPjCancel").onclick=()=>$("#pjEdit").classList.add("hidden"); $("#btnPjSave").onclick=saveProjectUI;
-  $("#btnPjImport").onclick=()=>{$("#pjImportBox").classList.remove("hidden");$("#pjEdit").classList.add("hidden");};
+  $("#btnPjNew").onclick=()=>editProject(null); $("#btnPjCancel").onclick=()=>{$("#pjEdit").classList.add("hidden"); if(editReturn){editReturn=false; go("lap");}}; $("#btnPjSave").onclick=saveProjectUI;
+  $("#btnPjImport").onclick=openImport;
+  $("#btnShareSend").onclick=shareSend;
+  $("#btnShareCopy").onclick=async()=>{ if(await copyText($("#pjShareText").value)) toast("Đã sao chép – dán vào Zalo gửi anh em."); else toast("Hãy bấm giữ vào ô tin nhắn để sao chép thủ công.",4000); };
+  $("#btnShareFile").onclick=()=>{ download(safeName("Du an "+sharingPj.ten)+".json",new Blob([JSON.stringify(projectPackage(sharingPj))],{type:"application/json"})); toast("Đã tải file hồ sơ dự án."); };
+  $("#btnShareClose").onclick=()=>$("#pjShareBox").classList.add("hidden");
+  $("#btnPjPaste").onclick=async()=>{ let t=""; try{ t=await navigator.clipboard.readText(); }catch(e){ toast("Máy không cho đọc bộ nhớ tạm – hãy bấm giữ vào ô bên dưới, chọn Dán, rồi bấm Nạp.",4500); $("#pjCode").focus(); return; }
+    try{ const n=importProjectText(t); afterImport(n); }catch(er){ toast(er.message,4500); } };
   $("#btnPjImportClose").onclick=()=>$("#pjImportBox").classList.add("hidden");
   $("#btnPjPickFile").onclick=()=>$("#pjFile").click();
-  $("#pjFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const n=importProjectText(await f.text());renderProjects();renderProjectSelect();$("#pjImportBox").classList.add("hidden");toast("Đã nạp dự án "+n+".");}catch(er){toast(er.message,4000);}};
-  $("#btnPjDoImport").onclick=()=>{try{const n=importProjectText($("#pjCode").value);$("#pjCode").value="";renderProjects();renderProjectSelect();$("#pjImportBox").classList.add("hidden");toast("Đã nạp dự án "+n+".");}catch(er){toast("Mã không hợp lệ: "+er.message,4000);}};
+  $("#pjFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{afterImport(importProjectText(await f.text()));}catch(er){toast(er.message,4000);}};
+  $("#btnPjDoImport").onclick=()=>{try{afterImport(importProjectText($("#pjCode").value));$("#pjCode").value="";}catch(er){toast("Mã không hợp lệ: "+er.message,4000);}};
   $("#pjList").onclick=e=>{const b=e.target.closest("button");if(!b)return;const ps=projects();
     if(b.dataset.pedit) editProject(ps.find(p=>p.id===b.dataset.pedit));
     if(b.dataset.pshare) shareProject(ps.find(p=>p.id===b.dataset.pshare));
