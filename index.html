@@ -151,6 +151,17 @@ textarea{min-height:92px;resize:vertical}
 .gn-row .x{flex:none;border:0;background:none;color:var(--mute);font-size:18px;width:26px}
 .yk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .yk-chips .chip{font-size:13px;padding:6px 10px;text-align:left}
+.combo{display:flex;gap:6px;align-items:stretch;flex:1;min-width:0}.combo>input{flex:1;min-width:0}
+.cbtn{flex:none;width:44px;border:1px solid #cdd2e0;background:#fff;border-radius:9px;font-size:15px;color:var(--indigo)}
+.gn-row .combo{flex:1 1 calc(100% - 30px)}
+#pick{position:fixed;inset:0;z-index:120}.pk-bg{position:absolute;inset:0;background:rgba(10,10,30,.4)}
+.pk-sheet{position:absolute;left:0;right:0;bottom:0;max-height:72vh;background:#fff;border-radius:16px 16px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;max-width:760px;margin:0 auto}
+.pk-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--indigo)}
+#pkList{overflow:auto;margin-top:6px}.pk-it{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:13px 6px;font-size:16px}
+.pk-it:active{background:var(--soft)}
+.pwwrap{position:relative}.pwwrap input{padding-right:48px}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:18px;width:40px;height:40px;opacity:.55}
+.eye.on{opacity:1}
 .switch{display:flex;align-items:center;gap:8px;font-size:14.5px;margin-top:10px}
 .switch input{width:20px;height:20px;accent-color:var(--indigo);flex:none}
 .note.e{background:#fdecec;border-color:var(--err);color:#8a1c1c}
@@ -186,7 +197,7 @@ textarea{min-height:92px;resize:vertical}
     <h1>Lập Biên bản Hiện trường</h1>
     <div class="s">Biên bản, báo cáo ảnh, NCR, giao nhận hồ sơ, RFI/RFA</div>
     <label class="f" for="pw">Mật khẩu</label>
-    <input id="pw" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu">
+    <div class="pwwrap"><input id="pw" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu"><button type="button" class="eye" data-eye="pw" aria-label="Hiện mật khẩu">👁</button></div>
     <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:12px 0"><input id="pwRemember" type="checkbox" checked style="width:18px;height:18px"> Nhớ đăng nhập trên máy này</label>
     <button class="btn p" style="width:100%" id="btnLogin">Đăng nhập</button>
     <div id="pwErr" class="hint" style="color:var(--err);text-align:center"></div>
@@ -401,7 +412,9 @@ textarea{min-height:92px;resize:vertical}
     <label class="f">Tên dự án *</label><input id="pTen" placeholder="VD: Nhà ở xã hội Thanh Trì">
     <label class="f">Địa điểm</label><input id="pDiaDiem" placeholder="VD: Xã Thanh Trì, Hà Nội">
     <label class="f">Chủ đầu tư</label><input id="pCdt" placeholder="Tên Chủ đầu tư">
-    <label class="f">Đơn vị tư vấn giám sát</label><input id="pTvgs">
+    <label class="f">Đơn vị tư vấn</label><input id="pTvgs">
+    <label class="f">Vai trò của TEXO trong dự án</label><select id="pVaiTro"></select>
+    <div class="hint">Quyết định chức danh ký trên phiếu, VD "Đại diện Tư vấn giám sát" hay "Đại diện Tư vấn quản lý dự án".</div>
     <label class="f">Danh sách nhà thầu <span style="font-weight:400">(mỗi dòng một nhà thầu)</span></label><textarea id="pNhaThau"></textarea>
     <label class="f">Cán bộ nhà thầu <span style="font-weight:400">(mỗi dòng một người)</span></label><textarea id="pNguoiNT"></textarea>
     <label class="f">Cán bộ TVGS</label><textarea id="pNguoiTVGS"></textarea>
@@ -440,7 +453,7 @@ textarea{min-height:92px;resize:vertical}
     </select>
     <div id="vpdtNote" class="note w hidden">Cổng AI của VPĐT chưa mở. Khi VPĐT mở cổng, chỉ cần cập nhật app là dùng được – anh em không phải tự lấy key.</div>
     <div id="aBaseWrap" class="hidden"><label class="f">Base URL *</label><input id="aBase" placeholder="VD: https://openrouter.ai/api/v1"></div>
-    <label class="f" id="lblKey">API key</label><input id="aKey" type="password" placeholder="Dán API key" autocomplete="off">
+    <label class="f" id="lblKey">API key</label><div class="pwwrap"><input id="aKey" type="password" placeholder="Dán API key" autocomplete="off"><button type="button" class="eye" data-eye="aKey" aria-label="Hiện key">👁</button></div>
     <div class="btns" style="margin-top:8px"><button class="btn o s" id="btnModels">Lấy danh sách model</button></div>
     <label class="f">Model</label><select id="aModel"><option value="">– Bấm "Lấy danh sách model" –</option></select>
     <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:12px 0 4px"><input id="aSave" type="checkbox" style="width:18px;height:18px"> Lưu key trên điện thoại này</label>
@@ -491,6 +504,9 @@ textarea{min-height:92px;resize:vertical}
   </div>
   <div class="wrap"><div class="paper" id="paper"></div></div>
 </div>
+<div id="pick" class="hidden"><div class="pk-bg"></div><div class="pk-sheet">
+  <div class="pk-hd"><b id="pkTitle">Chọn</b><button type="button" class="btn o s" id="pkClose">✕ Đóng</button></div>
+  <input id="pkSearch" placeholder="Gõ để lọc…"><div id="pkList"></div></div></div>
 <div id="printArea"></div>
 <div class="toast" id="toast"></div>
 
@@ -509,8 +525,8 @@ textarea{min-height:92px;resize:vertical}
    ===================================================================== */
 
 /* ---------------------------- CẤU HÌNH ---------------------------- */
-const PHIEN_BAN = "2.2 (03/12/2026)";
-const MAT_KHAU_SHA256 = "3b2cb881c0bf3047bc0416222ec0070d5e5ca5526c5d22dd4be4d37a695aa59b";          // SHA-256 của mật khẩu (mặc định: texo2026)
+const PHIEN_BAN = "2.4 (03/12/2026)";
+const MAT_KHAU_SHA256 = "3b2cb881c0bf3047bc0416222ec0070d5e5ca5526c5d22dd4be4d37a695aa59b";          // SHA-256 của mật khẩu – đổi bằng lệnh build_app.py --mat-khau, không ghi mật khẩu thật vào đây
 const DON_VI_TVGS_MAC_DINH = "Công ty Cổ phần TEXO Tư vấn và Đầu tư";
 /* Cổng AI của VPĐT (chuẩn tương thích OpenAI). Để trống khi VPĐT chưa mở cổng.
    VD: "https://vpdt.texo.vn/api/ai/v1" – xem tài liệu đặc tả gửi kèm. */
@@ -622,6 +638,14 @@ const VIET_TAT = [
   ["c.ty","Công ty"],["cty","Công ty"],["ctcp","Công ty Cổ phần"],["công ty cp","Công ty Cổ phần"],["công ty cổ phần","Công ty Cổ phần"],
   ["công ty tnhh","Công ty TNHH"],["tnhh","TNHH"],["mtv","MTV"],["jsc","JSC"]
 ];
+/* Vai trò của TEXO trong dự án – chọn trong hồ sơ dự án, quyết định chức danh ký trên phiếu */
+const VAI_TRO_TEXO = [
+  {k:"TVGS",     ten:"Tư vấn giám sát",                  tat:"TVGS"},
+  {k:"QLDA",     ten:"Tư vấn quản lý dự án",             tat:"Tư vấn QLDA"},
+  {k:"QLDA_TVGS",ten:"Tư vấn quản lý dự án và giám sát", tat:"Tư vấn"},
+  {k:"TT",       ten:"Tư vấn thẩm tra",                  tat:"Tư vấn thẩm tra"},
+  {k:"TV",       ten:"Tư vấn",                           tat:"Tư vấn"}
+];
 const HAN = ["Ngay trong ngày","Trong 24 giờ","Trong 03 ngày","Trong 07 ngày"];
 
 /* NCR */
@@ -711,7 +735,7 @@ function isAuthed(){ if(store.get("auth","")===MAT_KHAU_SHA256) return true; try
 function projects(){return store.get("projects",[]);}
 function saveProjects(a){store.set("projects",a);}
 function curProject(){const id=$("#fDuAn").value;return projects().find(p=>p.id===id);}
-function blankProject(){return{id:uid(),ten:"",diaDiem:"",cdt:"",tvgs:DON_VI_TVGS_MAC_DINH,nhaThau:[],nguoi:{NT:[],TVGS:[],CDT:[],KHAC:[]},viTri:[],veViec:[],pairs:{},khacDonVi:[],taiLieu:[],canCu:[]};}
+function blankProject(){return{id:uid(),ten:"",diaDiem:"",cdt:"",tvgs:DON_VI_TVGS_MAC_DINH,vaiTro:"TVGS",nhaThau:[],nguoi:{NT:[],TVGS:[],CDT:[],KHAC:[]},viTri:[],veViec:[],pairs:{},khacDonVi:[],taiLieu:[],canCu:[]};}
 function normProject(p){const b=blankProject();p={...b,...p};p.nguoi={...b.nguoi,...(p.nguoi||{})};
   ["nhaThau","viTri","veViec","taiLieu","canCu","khacDonVi"].forEach(k=>p[k]=uniqList(p[k])); Object.keys(p.nguoi).forEach(k=>p.nguoi[k]=uniqList(p.nguoi[k]));
   const pr={}; Object.entries(p.pairs||{}).forEach(([k,v])=>{const nk=nkey(k); if(nk&&!pr[nk]) pr[nk]=v;}); p.pairs=pr; return p;}
@@ -731,6 +755,36 @@ function tidyField(e){
   if(nv!==v) el.value=nv;
 }
 const BEN_CUA = {"Nhà thầu":"NT","Tư vấn giám sát":"TVGS","Chủ đầu tư":"CDT","Tư vấn thiết kế":"KHAC"};
+function roleOf(p){ p=p||{}; return VAI_TRO_TEXO.find(x=>x.k===p.vaiTro)||VAI_TRO_TEXO[0]; }
+const ROLE = () => roleOf(curProject());
+/* Đổi dự án: bỏ các tên không thuộc dự án mới, tự điền lại theo dự án mới */
+function onProjectChange(){
+  collect(); const p=normProject(curProject()||{}); const has=(list,v)=>v&&(list||[]).some(x=>nkey(x)===nkey(v));
+  if(!has(p.nhaThau,bb.nhaThau)) bb.nhaThau = p.nhaThau.length===1 ? p.nhaThau[0] : "";
+  if(!has(p.viTri,bb.viTri)) bb.viTri="";
+  ["NT","CDT","KHAC"].forEach(k=>{ if(!has(p.nguoi[k],bb.yk[k].ky)) bb.yk[k].ky=""; });
+  if(!has(p.nguoi.TVGS,bb.yk.TVGS.ky)&&bb.yk.TVGS.ky!==bb.nguoiLap) bb.yk.TVGS.ky="";
+  if(!has(p.khacDonVi,bb.yk.KHAC.donVi)) bb.yk.KHAC.donVi="";
+  const pr=p.pairs[nkey(bb.nhaThau)];
+  if(pr) BEN.forEach(b=>{ if(pr[b.k]&&!bb.yk[b.k].ky) bb.yk[b.k].ky=pr[b.k]; });
+  if(!bb.yk.TVGS.ky) bb.yk.TVGS.ky=bb.nguoiLap;
+  if(!bb.yk.CDT.ky&&p.nguoi.CDT.length===1) bb.yk.CDT.ky=p.nguoi.CDT[0];
+  if(bb.x.nguoiNhan&&!Object.values(p.nguoi).flat().some(x=>nkey(x)===nkey(bb.x.nguoiNhan))) bb.x.nguoiNhan="";
+  const s=store.get("settings",{}); s.lastProject=p.id; store.set("settings",s);
+  fill(); if(IS("GN")) gnDefaultNames(true); saveDraft();
+  toast("Đã chuyển sang dự án "+p.ten+(bb.nhaThau?" – đã điền sẵn theo lần trước":"")+".");
+}
+/* Bộ chọn danh sách: nút ▾ cạnh mỗi ô có gợi ý, mở bảng chọn đầy đủ (điện thoại chỉ gợi ý tên khớp chữ đang gõ) */
+let pickInput=null;
+function enhanceCombos(){ $$("input[list]").forEach(inp=>{ if(inp.dataset.cb) return; inp.dataset.cb="1"; const w=document.createElement("div"); w.className="combo"; inp.parentNode.insertBefore(w,inp); w.appendChild(inp);
+  const b=document.createElement("button"); b.type="button"; b.className="cbtn"; b.textContent="▾"; b.setAttribute("aria-label","Chọn từ danh sách"); w.appendChild(b); }); }
+function labelFor(inp){ let el=inp.closest(".combo"); while(el&&el.previousElementSibling){ el=el.previousElementSibling; if(el.matches&&el.matches("label.f")) return el.textContent; } return inp.placeholder||"Chọn"; }
+function openPicker(inp){ pickInput=inp; $("#pkTitle").textContent=labelFor(inp).replace(/\(.*?\)/g,"").trim(); $("#pkSearch").value=""; renderPick(); $("#pick").classList.remove("hidden"); }
+function renderPick(){ const dl=document.getElementById(pickInput.getAttribute("list")); const q=nkey($("#pkSearch").value);
+  const opts=[...new Set(Array.from(dl?dl.options:[]).map(o=>o.value).filter(Boolean))].filter(v=>!q||nkey(v).includes(q));
+  $("#pkList").innerHTML=opts.length?opts.map(v=>`<button type="button" class="pk-it" data-v="${esc(v)}">${esc(v)}</button>`).join("")
+    :`<div class="hint" style="padding:12px 4px">${q?"Không có tên khớp.":"Chưa có tên nào."} Gõ trực tiếp vào ô – tên mới sẽ tự lưu vào dự án.</div>`; }
+function closePicker(){ $("#pick").classList.add("hidden"); pickInput=null; }
 
 /* ---------------------------- TRẠNG THÁI PHIẾU ---------------------------- */
 const LOAI_OF = k => LOAI.find(x=>x.k===k) || LOAI[0];
@@ -827,7 +881,7 @@ function xchips(id,key,opts,allowOff,withDate){
 function renderXChips(){
   if(IS("NCR")) xchips("#xMucDo","mucDo",NCR_MUC_DO,false);
   if(IS("BCA")) xchips("#xCo","co",BCA_CO,false);
-  if(IS("GN")){ xchips("#xHuong","huong",GN_HUONG,false); const h=GN_HUONG.find(x=>x.k===bb.x.huong)||GN_HUONG[0]; $("#lblGiao").textContent="Người giao ("+h.giao+")"; $("#lblNhan").textContent="Người nhận ("+h.nhan+")"; }
+  if(IS("GN")){ const R0=ROLE(); xchips("#xHuong","huong",GN_HUONG.map(x=>({k:x.k,ten:x.ten.replace("TVGS",R0.tat)})),false); const h=GN_HUONG.find(x=>x.k===bb.x.huong)||GN_HUONG[0]; const nm=t=>t==="Tư vấn giám sát"?R0.ten:t; $("#lblGiao").textContent="Người giao ("+nm(h.giao)+")"; $("#lblNhan").textContent="Người nhận ("+nm(h.nhan)+")"; }
   if(IS("RF")){
     const R=RF_LOAI[bb.x.rf]||RF_LOAI.RFI; const el=$("#xRf"); el.dataset.key="rf";
     el.innerHTML=Object.keys(RF_LOAI).map(k=>`<button type="button" data-v="${k}" class="${bb.x.rf===k?"on":""}">${esc(RF_LOAI[k].ten)}</button>`).join("");
@@ -839,7 +893,7 @@ function renderXChips(){
 function renderParties(){
   const list=BEN_THEO_LOAI[bb.loai]; if(!list){$("#parties").innerHTML="";return;}
   $("#parties").innerHTML=list.map(b=>{
-    const v=bb.yk[b.k]; const open=b.mo||v.yk||v.ky;
+    const v=bb.yk[b.k]; const open=b.mo||v.yk||v.ky; if(b.k==="TVGS") b={...b,ten:IS("NCR")?ROLE().ten+" phát hành":ROLE().ten};
     return `<details class="party" data-k="${b.k}" ${open?"open":""}>
       <summary>${b.ten}<span class="who">${esc(v.ky)}</span></summary>
       ${b.k==="KHAC"?`<label class="f">Tên đơn vị</label><input data-p="donVi" value="${esc(v.donVi||"")}" placeholder="VD: Tư vấn QLDA, thầu phụ…">`:""}
@@ -934,7 +988,7 @@ function composeInto(loi, yc){
   const vt=bb.viTri?` tại ${bb.viTri}`:"";
   if(loi.length){
     if(bb.noiDung.trim()) bb.noiDung=addLines(bb.noiDung,loi);
-    else bb.noiDung=`Tại thời điểm kiểm tra${vt}, TVGS ghi nhận:\n`+addLines("",loi);
+    else bb.noiDung=`Tại thời điểm kiểm tra${vt}, ${ROLE().tat} ghi nhận:\n`+addLines("",loi);
   }
   if(yc.length){
     if(IS("NCR")) bb.x.yeuCau=addLines(bb.x.yeuCau||"",yc);
@@ -1114,7 +1168,7 @@ function photoItems(arr,withTime){
 }
 function buildModel(r){
   const p=normProject(projects().find(x=>x.id===r.projectId)||{});
-  const L=r.loai, B=[]; let title="", info=[];
+  const L=r.loai, B=[]; let title="", info=[]; const RO=roleOf(p), RT=RO.ten.toUpperCase();
   const plTen=(PHAN_LOAI.find(x=>x.k===r.phanLoai)||{}).ten||"";
   const sec=t=>B.push({t:"sec",text:t}), para=t=>B.push({t:"para",text:t}), kv=(k,v)=>v&&B.push({t:"kv",k,v});
   let firstApp=true; const photos=(t,arr,size,withTime)=>{ if(!(arr||[]).length) return; const ph=photoItems(arr,withTime); B.push({t:"sec",text:t,brk:firstApp}); firstApp=false; B.push({t:"photos",size,items:ph.items}); if(ph.star) B.push({t:"note",text:"* Giờ theo tệp ảnh, không phải giờ chụp gốc."}); };
@@ -1126,7 +1180,7 @@ function buildModel(r){
     const ps=BEN.filter(b=>b.mo||r.yk[b.k].ky||r.yk[b.k].yk);
     thanhPhan(ps.map(b=>b.k));
     sec("Nội dung"); para(r.noiDung); kv("Thời hạn khắc phục",r.thoiHan);
-    B.push({t:"sig",title:"Ý kiến các bên",parties:ps.map(b=>({label:b.k==="KHAC"&&r.yk.KHAC.donVi?"ĐẠI DIỆN "+r.yk.KHAC.donVi.toUpperCase():b.in, yk:b.k==="TVGS"?tvgsWithDeadline(r):r.yk[b.k].yk, name:r.yk[b.k].ky}))});
+    B.push({t:"sig",title:"Ý kiến các bên",parties:ps.map(b=>({label:b.k==="KHAC"&&r.yk.KHAC.donVi?"ĐẠI DIỆN "+r.yk.KHAC.donVi.toUpperCase():b.k==="TVGS"?"ĐẠI DIỆN "+RT:b.in, yk:b.k==="TVGS"?tvgsWithDeadline(r):r.yk[b.k].yk, name:r.yk[b.k].ky}))});
     photos(`Ảnh hiện trường kèm theo biên bản số ${r.so}`,r.anh,"M",false);
   }
   if(L==="NCR"){
@@ -1135,11 +1189,11 @@ function buildModel(r){
     sec("1. Mô tả sự không phù hợp"); para(r.noiDung);
     sec("2. Yêu cầu khắc phục"); para(r.x.yeuCau||""); kv("Thời hạn hoàn thành",r.thoiHan);
     const cdt=r.yk.CDT.ky?[{label:"ĐẠI DIỆN CHỦ ĐẦU TƯ",yk:"",name:r.yk.CDT.ky}]:[];
-    B.push({t:"sig",parties:[{label:"TƯ VẤN GIÁM SÁT PHÁT HÀNH",yk:"",name:r.yk.TVGS.ky},{label:"NHÀ THẦU NHẬN NCR",yk:r.yk.NT.yk,name:r.yk.NT.ky},...cdt]});
+    B.push({t:"sig",parties:[{label:RT+" PHÁT HÀNH",yk:"",name:r.yk.TVGS.ky},{label:"NHÀ THẦU NHẬN NCR",yk:r.yk.NT.yk,name:r.yk.NT.ky},...cdt]});
     sec("3. Kết quả khắc phục và xác nhận đóng NCR");
     if(r.x.ketQua){ para(r.x.ketQua); kv("Ngày kiểm tra lại",r.x.ngayKP?viDate(r.x.ngayKP):""); }
     else B.push({t:"box",lines:4});
-    B.push({t:"sig",parties:[{label:"NHÀ THẦU BÁO CÁO KHẮC PHỤC",yk:"",name:r.yk.NT.ky},{label:"TVGS XÁC NHẬN ĐÓNG NCR",yk:"",name:r.x.ketQua?r.yk.TVGS.ky:""}]});
+    B.push({t:"sig",parties:[{label:"NHÀ THẦU BÁO CÁO KHẮC PHỤC",yk:"",name:r.yk.NT.ky},{label:RO.tat.toUpperCase()+" XÁC NHẬN ĐÓNG NCR",yk:"",name:r.x.ketQua?r.yk.TVGS.ky:""}]});
     photos(`Ảnh hiện trạng kèm theo NCR số ${r.so}`,r.anh,"M",false);
     photos(`Ảnh sau khắc phục`,r.x.anhSau,"M",false);
   }
@@ -1165,7 +1219,7 @@ function buildModel(r){
     title=R.tieuDe;
     info=[["Kính gửi",den,1],["Đơn vị gửi",p.tvgs||DON_VI_TVGS_MAC_DINH],r.x.chuDe&&["Chủ đề",r.x.chuDe],["Về việc",r.veViec,1],r.x.hanTL&&["Hạn trả lời",r.x.hanTL]];
     sec(r.x.rf==="RFA"?"Nội dung đề nghị phê duyệt":"Nội dung yêu cầu cung cấp thông tin"); para(r.noiDung); kv("Tài liệu kèm theo",r.x.kemTheo);
-    B.push({t:"sig",parties:[{label:"TƯ VẤN GIÁM SÁT",yk:"",name:r.nguoiLap}],right:true});
+    B.push({t:"sig",parties:[{label:RT,yk:"",name:r.nguoiLap}],right:true});
     sec((r.x.rf==="RFA"?"Ý kiến phê duyệt của ":"Phần trả lời của ")+den);
     B.push({t:"box",lines:5,text:r.x.rf==="RFA"?"☐ Chấp thuận      ☐ Chấp thuận có điều kiện      ☐ Không chấp thuận":""});
     B.push({t:"sig",parties:[{label:"ĐẠI DIỆN "+r.x.guiToi.toUpperCase(),yk:"",name:r.x.nguoiNhan}],right:true});
@@ -1365,7 +1419,7 @@ async function runAI(mode,btn){
   await withBusy(btn,async()=>{ try{
     const o=parseJSONLoose(await callAI(AI_SYSTEM,user));
     const nd=(o.noi_dung||[]).filter(Boolean), yc=(o.yeu_cau||[]).filter(Boolean); const vt=bb.viTri?` tại ${bb.viTri}`:"";
-    if(nd.length){ bb.noiDung = (mode==="polish"||!bb.noiDung.trim()) ? `Tại thời điểm kiểm tra${vt}, TVGS ghi nhận:\n`+addLines("",nd) : addLines(bb.noiDung,nd); }
+    if(nd.length){ bb.noiDung = (mode==="polish"||!bb.noiDung.trim()) ? `Tại thời điểm kiểm tra${vt}, ${ROLE().tat} ghi nhận:\n`+addLines("",nd) : addLines(bb.noiDung,nd); }
     if(yc.length){ if(IS("NCR")) bb.x.yeuCau = (mode==="polish"||!yc0.trim())?addLines("",yc):addLines(yc0,yc);
       else bb.yk.TVGS.yk = (mode==="polish"||!yc0.trim()) ? "Yêu cầu Nhà thầu:\n"+addLines("",yc) : addLines(yc0,yc); }
     if(o.thoi_han) bb.thoiHan=o.thoi_han; else if(!bb.thoiHan) bb.thoiHan=HAN[2];
@@ -1393,7 +1447,7 @@ const AI_YK=`Bạn là kỹ sư xây dựng tại Việt Nam, soạn Ý KIẾN c
 Nếu đã có ý kiến: chỉnh lại cho đúng văn phong biên bản, giữ nguyên ý. Nếu chưa có: gợi ý một ý kiến ngắn, phù hợp vai trò của bên đó và nội dung biên bản.
 Ý kiến ngắn gọn 1–3 câu, tiếng Việt có dấu, khách quan, không bịa số liệu, thời hạn hay cam kết không có trong nội dung.
 Chỉ trả về JSON: {"y_kien":"..."}`;
-const VAI_TRO={NT:"Nhà thầu thi công",TVGS:"Tư vấn giám sát",CDT:"Chủ đầu tư",KHAC:"Đơn vị khác"};
+const VAI_TRO={NT:"Nhà thầu thi công",get TVGS(){return ROLE().ten;},CDT:"Chủ đầu tư",KHAC:"Đơn vị khác"};
 async function runAIYk(k,btn){
   collect(); const box=`[data-ykmsg="${k}"]`; aiMsg(box,"");
   const yc=IS("NCR")?(bb.x.yeuCau||""):bb.yk.TVGS.yk;
@@ -1452,14 +1506,14 @@ function renderProjects(){
 function editProject(p){
   editingPj=normProject(p||blankProject()); $("#pjEdit").classList.remove("hidden"); $("#pjImportBox").classList.add("hidden"); $("#pjShareBox").classList.add("hidden");
   $("#pjEditTitle").textContent=p?"Sửa hồ sơ dự án":"Dự án mới";
-  $("#pTen").value=editingPj.ten; $("#pDiaDiem").value=editingPj.diaDiem; $("#pCdt").value=editingPj.cdt; $("#pTvgs").value=editingPj.tvgs;
+  $("#pTen").value=editingPj.ten; $("#pDiaDiem").value=editingPj.diaDiem; $("#pCdt").value=editingPj.cdt; $("#pTvgs").value=editingPj.tvgs; $("#pVaiTro").innerHTML=VAI_TRO_TEXO.map(v=>`<option value="${v.k}">${esc(v.ten)}</option>`).join(""); $("#pVaiTro").value=editingPj.vaiTro||"TVGS";
   $("#pNhaThau").value=editingPj.nhaThau.join("\n"); $("#pNguoiNT").value=editingPj.nguoi.NT.join("\n"); $("#pNguoiTVGS").value=editingPj.nguoi.TVGS.join("\n"); $("#pNguoiCDT").value=editingPj.nguoi.CDT.join("\n");
   $("#pjEdit").scrollIntoView({behavior:"smooth"}); $("#pTen").focus();
 }
 const lines=s=>[...new Set(s.split(/\n/).map(x=>x.trim()).filter(Boolean))];
 function saveProjectUI(){
   const ten=$("#pTen").value.trim(); if(!ten){toast("Nhập tên dự án.");return;}
-  Object.assign(editingPj,{ten,diaDiem:$("#pDiaDiem").value.trim(),cdt:$("#pCdt").value.trim(),tvgs:$("#pTvgs").value.trim()||DON_VI_TVGS_MAC_DINH,nhaThau:lines($("#pNhaThau").value)});
+  Object.assign(editingPj,{ten,diaDiem:$("#pDiaDiem").value.trim(),cdt:$("#pCdt").value.trim(),tvgs:$("#pTvgs").value.trim()||DON_VI_TVGS_MAC_DINH,vaiTro:$("#pVaiTro").value||"TVGS",nhaThau:lines($("#pNhaThau").value)});
   editingPj.nguoi.NT=lines($("#pNguoiNT").value); editingPj.nguoi.TVGS=lines($("#pNguoiTVGS").value); editingPj.nguoi.CDT=lines($("#pNguoiCDT").value);
   const ps=projects(); const i=ps.findIndex(x=>x.id===editingPj.id); if(i>=0) ps[i]=editingPj; else ps.push(editingPj); saveProjects(ps);
   if(bb && (!bb.projectId || i<0)) bb.projectId=editingPj.id;
@@ -1548,12 +1602,19 @@ async function showApp(){
   fill(); go("lap");
 }
 function bind(){
+  document.addEventListener("click",e=>{const b=e.target.closest(".eye"); if(!b) return; const i=document.getElementById(b.dataset.eye); const show=i.type==="password"; i.type=show?"text":"password"; b.classList.toggle("on",show); b.setAttribute("aria-label",show?"Ẩn":"Hiện");});
   document.addEventListener("change",tidyField,true);
   $("#btnLogin").onclick=doLogin; $("#pw").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin();});
   $$("[data-go]").forEach(b=>b.addEventListener("click",()=>{go(b.dataset.go); if(b.dataset.go==="duan"&&!projects().length) editProject(null);}));
   $("#btnImportQuick").onclick=()=>{go("duan");openImport();};
   $("#typeBar").onclick=e=>{const b=e.target.closest("button[data-t]"); if(b) switchType(b.dataset.t);};
-  $("#fDuAn").onchange=()=>{collect();refreshProjectLists();updateHeader();const s=store.get("settings",{});s.lastProject=bb.projectId;store.set("settings",s);if(IS("GN"))renderGN();saveDraft();};
+  $("#fDuAn").onchange=onProjectChange;
+  // Bộ chọn danh sách
+  new MutationObserver(()=>enhanceCombos()).observe(document.body,{childList:true,subtree:true}); enhanceCombos();
+  document.addEventListener("click",e=>{ const b=e.target.closest(".cbtn"); if(b){ e.preventDefault(); openPicker(b.parentElement.querySelector("input")); } });
+  $("#pkList").onclick=e=>{ const it=e.target.closest(".pk-it"); if(!it||!pickInput) return; const inp=pickInput; inp.value=it.dataset.v; closePicker();
+    inp.dispatchEvent(new Event("input",{bubbles:true})); inp.dispatchEvent(new Event("change",{bubbles:true})); };
+  $("#pkSearch").oninput=renderPick; $("#pkClose").onclick=closePicker; $(".pk-bg").onclick=closePicker;
   $("#fNhaThau").addEventListener("change",()=>{applyPairs(); if(learnNow()) toast("Đã lưu nhà thầu mới vào dự án.");});
   $("#fNguoiLap").addEventListener("change",()=>{collect(); if(IS("BBHT","NCR")&&!bb.yk.TVGS.ky){bb.yk.TVGS.ky=bb.nguoiLap;syncParties();} if(IS("GN")) gnDefaultNames(false);});
   $("#fPhanLoai").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;collect();const prev=bb.veViec;bb.phanLoai=bb.phanLoai===b.dataset.k?"":b.dataset.k;
