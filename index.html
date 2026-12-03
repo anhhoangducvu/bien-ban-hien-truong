@@ -10,20 +10,20 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Lập Biên bản Hiện trường</title>
 <style>
-:root{--indigo:#0C0150;--cyan:#01A0C7;--ink:#2b2b33;--mute:#6b6f80;--line:#dfe2ec;--bg:#f4f6fb;--card:#fff;--ok:#1e8e5a;--warn:#c77700;--err:#c62828;--soft:#e8f6fb;--soft2:#eceef8}
+:root{--indigo:#0C0150;--cyan:#01A0C7;--accd:#00627a;--vien:#cdd2e0;--vw:1px;--ink:#2b2b33;--mute:#6b6f80;--line:#dfe2ec;--bg:#f4f6fb;--card:#fff;--ok:#1e8e5a;--warn:#c77700;--err:#c62828;--soft:#e8f6fb;--soft2:#eceef8}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font:inherit;color:inherit}
 .hidden{display:none!important}
 /* ---------- khung app ---------- */
-header.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:3px solid var(--cyan);padding:calc(8px + env(safe-area-inset-top)) 14px 8px;display:flex;align-items:center;gap:10px}
+header.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:3px solid var(--cyan);padding:calc(8px + env(safe-area-inset-top)) 14px 8px;display:flex;align-items:center;gap:10px}
 header.top img{height:28px}
 header.top .t{flex:1;min-width:0}
 header.top h1{margin:0;font-size:17px;color:var(--indigo);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.top .sub{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main{max-width:760px;margin:0 auto;padding:12px 12px 150px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{flex:1;border:0;background:none;padding:8px 2px 9px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.tabs button .i{font-size:20px;line-height:1}
 nav.tabs button.on{color:var(--indigo);font-weight:700}
@@ -34,26 +34,26 @@ nav.tabs button.on .i{transform:scale(1.08)}
 .card h2 .n span{transform:skewX(12deg)}
 label.f{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px;font-weight:600}
 label.f:first-of-type{margin-top:0}
-input[type=text],input[type=password],input[type=date],input[type=time],input:not([type]),select,textarea{width:100%;border:1px solid #cdd2e0;border-radius:9px;padding:10px 11px;background:#fff;font-size:16px;outline:none}
+input[type=text],input[type=password],input[type=date],input[type=time],input:not([type]),select,textarea{width:100%;border:var(--vw) solid var(--vien);border-radius:9px;padding:10px 11px;background:var(--card);font-size:16px;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(1,160,199,.15)}
 textarea{min-height:92px;resize:vertical}
 .row{display:flex;gap:10px}
 .row>*{flex:1;min-width:0}
 .hint{font-size:12.5px;color:var(--mute);margin-top:4px}
 .chips{display:flex;flex-wrap:wrap;gap:7px}
-.chip{border:1px solid #cdd2e0;background:#fff;border-radius:999px;padding:7px 12px;font-size:14px}
+.chip{border:var(--vw) solid var(--vien);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px}
 .chip.on{background:var(--indigo);border-color:var(--indigo);color:#fff}
 .btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;font-size:15px;background:var(--soft2);color:var(--indigo);display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.p{background:var(--indigo);color:#fff}
 .btn.c{background:var(--cyan);color:#fff}
-.btn.o{background:#fff;border:1px solid #cdd2e0;color:var(--ink)}
-.btn.d{background:#fff;border:1px solid #f0c2c2;color:var(--err)}
+.btn.o{background:var(--card);border:var(--vw) solid var(--vien);color:var(--ink)}
+.btn.d{background:var(--card);border:1px solid #f0c2c2;color:var(--err)}
 .btn.s{padding:7px 11px;font-size:13.5px;border-radius:8px}
 .btn:disabled{opacity:.5}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .seg{display:flex;background:var(--soft2);border-radius:10px;padding:3px;gap:3px;margin-bottom:10px}
 .seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 4px;font-size:13.5px;font-weight:600;color:var(--mute)}
-.seg button.on{background:#fff;color:var(--indigo);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.seg button.on{background:var(--card);color:var(--indigo);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .lib-item{display:flex;gap:10px;padding:9px 4px;border-bottom:1px dashed var(--line);align-items:flex-start}
 .lib-item input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--indigo)}
 .lib-item .tx{font-size:14.5px}
@@ -91,14 +91,14 @@ textarea{min-height:92px;resize:vertical}
 @keyframes sp{to{transform:rotate(360deg)}}
 /* ---------- đăng nhập ---------- */
 #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#fff 0%,#eef1fa 60%,#e1f4fa 100%)}
-#login .box{width:100%;max-width:380px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 22px;box-shadow:0 10px 30px rgba(12,1,80,.08)}
+#login .box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 22px;box-shadow:0 10px 30px rgba(12,1,80,.08)}
 #login img{height:46px;display:block;margin:0 auto 14px}
 #login h1{text-align:center;color:var(--indigo);font-size:21px;margin:0 0 4px}
 #login .s{text-align:center;color:var(--mute);font-size:13.5px;margin-bottom:18px}
 #login .by{text-align:center;font-size:12px;color:var(--mute);margin-top:16px}
 /* ---------- xem trước ---------- */
 #preview{position:fixed;inset:0;z-index:50;background:#5b5f6e;overflow:auto;-webkit-overflow-scrolling:touch}
-#preview .bar{position:sticky;top:0;z-index:2;background:#fff;display:flex;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;flex-wrap:wrap;border-bottom:3px solid var(--cyan)}
+#preview .bar{position:sticky;top:0;z-index:2;background:var(--card);display:flex;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;flex-wrap:wrap;border-bottom:3px solid var(--cyan)}
 #preview .bar .btn{flex:1;min-width:22%;padding:10px 6px;font-size:14px}
 #preview .wrap{padding:14px 8px 40px;overflow-x:auto}
 #preview .paper{background:#fff;width:210mm;min-height:297mm;margin:0 auto;padding:20mm 20mm 20mm 30mm;box-shadow:0 4px 18px rgba(0,0,0,.35);transform-origin:top left}
@@ -132,7 +132,7 @@ textarea{min-height:92px;resize:vertical}
 /* ---------- bổ sung bản 2.0 ---------- */
 .typebar{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .typebar::-webkit-scrollbar{display:none}
-.typebar button{flex:none;border:1px solid #cdd2e0;background:#fff;border-radius:12px;padding:9px 14px;font-weight:700;font-size:14.5px;color:var(--ink)}
+.typebar button{flex:none;border:var(--vw) solid var(--vien);background:var(--card);border-radius:12px;padding:9px 14px;font-weight:700;font-size:14.5px;color:var(--ink)}
 .typebar button.on{background:var(--indigo);color:#fff;border-color:var(--indigo)}
 .ph-row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--line)}
 .ph-row img{width:96px;height:72px;object-fit:cover;border-radius:8px;flex:none;background:#eee}
@@ -140,28 +140,56 @@ textarea{min-height:92px;resize:vertical}
 .ph-row .meta{font-size:12px;color:var(--mute);margin-bottom:4px}
 .ph-row input{padding:8px 9px;font-size:15px}
 .ph-row .acts{display:flex;flex-direction:column;gap:6px}
-.ph-row .acts button{border:1px solid var(--line);background:#fff;border-radius:7px;width:34px;height:30px;font-size:14px}
+.ph-row .acts button{border:1px solid var(--line);background:var(--card);border-radius:7px;width:34px;height:30px;font-size:14px}
 .gn-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
 .gn-row .sp{flex:1}
 .gn-row .stt{width:20px;font-size:13px;color:var(--mute);text-align:right;flex:none}
 .gn-row input[data-f=ten]{flex:1 1 calc(100% - 30px);min-width:0}
 .gn-row input[data-f=sl]{width:54px;flex:none;text-align:center;padding:10px 2px}
-.gn-row .tg{flex:none;border:1px solid #cdd2e0;background:#fff;border-radius:8px;padding:9px 6px;font-size:13.5px;font-weight:600;width:50px}
+.gn-row .tg{flex:none;border:var(--vw) solid var(--vien);background:var(--card);border-radius:8px;padding:9px 6px;font-size:13.5px;font-weight:600;width:50px}
 .gn-row .tg.sao{background:var(--soft2);color:var(--indigo)}
 .gn-row .x{flex:none;border:0;background:none;color:var(--mute);font-size:18px;width:26px}
 .yk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .yk-chips .chip{font-size:13px;padding:6px 10px;text-align:left}
 .combo{display:flex;gap:6px;align-items:stretch;flex:1;min-width:0}.combo>input{flex:1;min-width:0}
-.cbtn{flex:none;width:44px;border:1px solid #cdd2e0;background:#fff;border-radius:9px;font-size:15px;color:var(--indigo)}
+.cbtn{flex:none;width:44px;border:var(--vw) solid var(--vien);background:var(--card);border-radius:9px;font-size:15px;color:var(--indigo)}
 .gn-row .combo{flex:1 1 calc(100% - 30px)}
 #pick{position:fixed;inset:0;z-index:120}.pk-bg{position:absolute;inset:0;background:rgba(10,10,30,.4)}
-.pk-sheet{position:absolute;left:0;right:0;bottom:0;max-height:72vh;background:#fff;border-radius:16px 16px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;max-width:760px;margin:0 auto}
+.pk-sheet{position:absolute;left:0;right:0;bottom:0;max-height:72vh;background:var(--card);border-radius:16px 16px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;max-width:760px;margin:0 auto}
 .pk-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--indigo)}
 #pkList{overflow:auto;margin-top:6px}.pk-it{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:13px 6px;font-size:16px}
 .pk-it:active{background:var(--soft)}
 .pwwrap{position:relative}.pwwrap input{padding-right:48px}
 .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:18px;width:40px;height:40px;opacity:.55}
 .eye.on{opacity:1}
+/* Giao diện: màu viền, độ đậm (ngoài nắng), cỡ chữ */
+body.th-mau{--vien:color-mix(in srgb,var(--cyan) 55%,#fff)}
+body.th-dam{--vw:2px;--vien:var(--accd);--line:#a3aabf;--mute:#363a48;--ink:#0b0b10;--bg:#fff}
+body.th-dam .card{border:2px solid var(--line)}
+body.th-dam header.top{border-bottom-width:4px}
+body.th-dam .chip.on,body.th-dam .typebar button.on{box-shadow:0 0 0 2px var(--accd)}
+body.th-to{font-size:18px}
+body.th-to input,body.th-to select,body.th-to textarea{font-size:18px!important}
+body.th-to .chip,body.th-to .typebar button,body.th-to .btn{font-size:16px}
+body.th-to .hint,body.th-to label.f{font-size:15px}
+/* Nền tối: chỉ đổi giao diện thao tác. Khung ký, ảnh chữ ký, xem trước và bản in luôn nền trắng */
+body.th-toi{color-scheme:dark;--bg:#101218;--card:#1b1e27;--ink:#e7e9f0;--mute:#a5abbb;--line:#323848;--vien:#4b5368;
+  --indigo:#5b67e0;--soft:#13313b;--soft2:#262b42;--ok:#3ec488;--warn:#f0a33a;--err:#f26b6b}
+body.th-toi.th-mau{--vien:color-mix(in srgb,var(--cyan) 60%,#1b1e27)}
+body.th-toi.th-dam{--bg:#000;--card:#13151c;--ink:#fff;--mute:#c9cdd8;--line:#596075;--vien:var(--cyan)}
+body.th-toi h1,body.th-toi h2,body.th-toi .card h2,body.th-toi nav.tabs button.on,body.th-toi .cbtn,body.th-toi .badge{color:#c3c9ff}
+body.th-toi header.top>img,body.th-toi #login .box>img{background:#fff;border-radius:6px;padding:2px 4px}
+body.th-toi .actionbar{background:rgba(20,22,30,.96)}
+body.th-toi #login{background:linear-gradient(160deg,#101218 0%,#171a26 60%,#0f2430 100%)}
+body.th-toi .note.w,body.th-toi .status.mid{background:#3a2c12}
+body.th-toi .note.e,body.th-toi .status.no{background:#3a1717;color:#ffb3b3}
+body.th-toi .status.ok{background:#12301f}
+body.th-toi .photos .ph,body.th-toi .ph-row img{background:#2a2e3a}
+body.th-toi .pk-it{color:var(--ink)}
+body.th-toi #preview .bar{border-bottom:1px solid var(--line)}
+body.th-toi #sigPad{color-scheme:light;--card:#fff;--bg:#fff;--ink:#2b2b33;--mute:#6b6f80;--line:#dfe2ec;--vien:#cdd2e0;--indigo:#0C0150;color:var(--ink)}
+body.th-toi #sigPad #spTenIn{background:#fff;color:#0b0b10}
+.gd-sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.15)}
 .ky-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
 .ky-row .m{flex:1;min-width:0}.ky-row .vai{font-size:12.5px;color:var(--mute)}.ky-row .ten{font-weight:700}
 .ky-row img{height:46px;max-width:120px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px}
@@ -491,6 +519,15 @@ textarea{min-height:92px;resize:vertical}
     <div class="hint" id="storeInfo"></div>
   </div>
   <div class="card">
+    <h2>Giao diện</h2>
+    <label class="f">Màu viền khung, màu nhấn</label><div class="chips" id="gdMau"></div>
+    <label class="f">Nền</label><div class="chips" id="gdNen"></div>
+    <label class="f">Độ đậm</label><div class="chips" id="gdDam"></div>
+    <label class="f">Cỡ chữ</label><div class="chips" id="gdTo"></div>
+    <div class="hint">Ban đêm, tầng hầm nên chọn nền Tối; ngoài trời nắng gắt nên chọn nền Sáng và "Đậm". Chỉ đổi cách hiển thị trên máy này, không ảnh hưởng bản in.</div>
+  </div>
+
+  <div class="card">
     <h2>Giới thiệu</h2>
     <div style="font-size:14px">
       <div><b>Lập Biên bản Hiện trường</b> – phiên bản <span id="verTxt"></span></div>
@@ -531,7 +568,7 @@ textarea{min-height:92px;resize:vertical}
   <div class="pk-hd"><b id="pkTitle">Chọn</b><button type="button" class="btn o s" id="pkClose">✕ Đóng</button></div>
   <input id="pkSearch" placeholder="Gõ để lọc…"><div id="pkList"></div></div></div>
 <div id="sigPad" class="hidden">
-  <div class="sp-hd"><div><b id="spTen">Ký tên</b><div class="hint" id="spVai" style="margin:0"></div></div><button type="button" class="btn o s" id="spHuy">Hủy</button></div>
+  <div class="sp-hd"><div style="flex:1;min-width:0;margin-right:10px"><input id="spTenIn" placeholder="Họ tên người ký" autocomplete="off" style="font-weight:700;padding:8px 10px"><div class="hint" id="spVai" style="margin:2px 0 0"></div></div><button type="button" class="btn o s" id="spHuy">Hủy</button></div>
   <div class="sp-wrap"><canvas id="spCv"></canvas><div class="sp-line"></div><div class="sp-hint">Ký vào khung · có thể xoay ngang điện thoại cho rộng</div></div>
   <div class="sp-ft"><button type="button" class="btn o" id="spXoa">↺ Ký lại</button><button type="button" class="btn p" id="spXong">✔ Xong</button></div>
 </div>
@@ -553,7 +590,7 @@ textarea{min-height:92px;resize:vertical}
    ===================================================================== */
 
 /* ---------------------------- CẤU HÌNH ---------------------------- */
-const PHIEN_BAN = "2.8 (03/12/2026)";
+const PHIEN_BAN = "2.10 (04/12/2026)";
 /* Thống kê sử dụng: địa chỉ web app Apps Script gắn với Google Sheet thống kê.
    Để trống thì app không gửi gì. Có thể đặt sau bằng tệp cau-hinh.json cạnh index.html: {"thongKeUrl":"https://script.google.com/macros/s/…/exec"} */
 const THONG_KE_URL = "https://script.google.com/macros/s/AKfycbzDbqWyEW7C9R8UfKWUS7wbZL56pjXbvRGJ0OcHvfaFI6L7sD8qq1X9mDpUdp8mkMJgfw/exec";
@@ -1203,8 +1240,32 @@ function cyrb53(str,seed=0){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
   return (4294967296*(2097151&h2)+(h1>>>0)).toString(16).toUpperCase().padStart(14,"0");}
 const PHA_B = ["NT2","TVGS2"];
+/* Phần riêng của từng người ký: tên, ý kiến của chính họ (như trên giấy: mỗi bên ghi ý kiến, tên, chữ ký của mình).
+   Phần này không tính vào nội dung chung, nên bên sau điền tên, ý kiến của mình KHÔNG làm mất chữ ký bên trước;
+   nhưng sửa tên, ý kiến của một người đã ký thì chữ ký của chính người đó mất hiệu lực. */
+const KY_RIENG = {
+  BBHT:{NT:r=>[r.yk.NT.ky,r.yk.NT.yk],TVGS:r=>[r.yk.TVGS.ky,r.yk.TVGS.yk],CDT:r=>[r.yk.CDT.ky,r.yk.CDT.yk],KHAC:r=>[r.yk.KHAC.ky,r.yk.KHAC.yk,r.yk.KHAC.donVi]},
+  NCR:{TVGS:r=>[r.yk.TVGS.ky],NT:r=>[r.yk.NT.ky,r.yk.NT.yk],CDT:r=>[r.yk.CDT.ky,r.yk.CDT.yk],NT2:r=>[r.yk.NT.ky],TVGS2:r=>[r.yk.TVGS.ky]},
+  BCA:{LAP:r=>[r.nguoiLap]},
+  GN:{GIAO:r=>[r.x.giao],NHAN:r=>[r.x.nhan]},
+  RF:{GUI:r=>[r.nguoiLap],TRALOI:r=>[r.x.nguoiNhan]}
+};
+/* Ghi tên người ký vào đúng ô của phiếu (khi gõ tên ngay trên màn hình ký) */
+function datTenKy(r,k,ten){
+  const yk={NT:"NT",NT2:"NT",TVGS:"TVGS",TVGS2:"TVGS",CDT:"CDT",KHAC:"KHAC"}[k];
+  if((r.loai==="BBHT"||r.loai==="NCR")&&yk) r.yk[yk].ky=ten;
+  else if(k==="LAP"||k==="GUI") r.nguoiLap=ten; else if(k==="GIAO") r.x.giao=ten; else if(k==="NHAN") r.x.nhan=ten; else if(k==="TRALOI") r.x.nguoiNhan=ten;
+}
+function rieng(r,k){ const f=(KY_RIENG[r.loai]||{})[k]; return f?JSON.stringify(f(r).map(v=>String(v||"").trim())):""; }
 function contentHash(r,pha){
-  const o=JSON.parse(JSON.stringify(r)); ["ky","updatedAt","createdAt","id"].forEach(k=>delete o[k]);
+  const o=JSON.parse(JSON.stringify(r)); ["ky","updatedAt","createdAt","id","nguoiLap"].forEach(k=>delete o[k]);
+  if(o.yk) Object.values(o.yk).forEach(v=>{ delete v.ky; delete v.yk; }); if(o.yk&&o.yk.KHAC) delete o.yk.KHAC.donVi;
+  if(o.x){ delete o.x.giao; delete o.x.nhan; delete o.x.nguoiNhan; }
+  return hashCore(o,pha);
+}
+/* Cách tính cũ (bản 2.7): giữ để chữ ký đã ký trước đó vẫn được nhận */
+function contentHashV1(r,pha){ const o=JSON.parse(JSON.stringify(r)); ["ky","updatedAt","createdAt","id"].forEach(k=>delete o[k]); return hashCore(o,pha); }
+function hashCore(o,pha){
   if(o.x){ delete o.x.co; delete o.x.stamp; if(pha!=="B"){ delete o.x.ketQua; delete o.x.ngayKP; delete o.x.anhSau; } else if(o.x.anhSau) o.x.anhSau=o.x.anhSau.map(a=>[a.src.length,a.cap]); }
   o.anh=(o.anh||[]).map(a=>[a.src.length,a.cap,a.t]);
   const st=v=>Array.isArray(v)?"["+v.map(st).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+st(v[k])).join(",")+"}":JSON.stringify(v);
@@ -1221,9 +1282,12 @@ function kySlots(r){
   if(r.loai==="RF") return [{k:"GUI",vai:RO.ten,ten:r.nguoiLap},{k:"TRALOI",vai:(r.x.rf==="RFA"?"Bên phê duyệt – ":"Bên trả lời – ")+r.x.guiToi,ten:r.x.nguoiNhan}];
   return [];
 }
-function sigInvalid(r){ return Object.keys(r.ky||{}).filter(k=>r.ky[k].h!==contentHash(r,PHA_B.includes(k)?"B":"A")); }
-function sigValid(r,k){ const s=(r.ky||{})[k]; return s&&s.h===contentHash(r,PHA_B.includes(k)?"B":"A")?s:null; }
-function maXacThuc(r){ const ks=Object.keys(r.ky||{}).filter(k=>sigValid(r,k)).sort(); if(!ks.length) return ""; const m=cyrb53(contentHash(r,"B")+ks.map(k=>k+r.ky[k].luc+r.ky[k].img.length).join("|")).slice(-12); return m.match(/.{4}/g).join("-"); }
+function kyBan(r,k){ return {h:contentHash(r,PHA_B.includes(k)?"B":"A"), rieng:rieng(r,k)}; }
+function sigValid(r,k){ const s=(r.ky||{})[k]; if(!s) return null; const pha=PHA_B.includes(k)?"B":"A";
+  if(s.rieng===undefined) return s.h===contentHashV1(r,pha)?s:null;
+  return s.h===contentHash(r,pha)&&s.rieng===rieng(r,k)?s:null; }
+function sigInvalid(r){ return Object.keys(r.ky||{}).filter(k=>!sigValid(r,k)); }
+function maXacThuc(r){ const ks=Object.keys(r.ky||{}).filter(k=>sigValid(r,k)).sort(); if(!ks.length) return ""; const m=cyrb53(contentHash(r,"B")+ks.map(k=>k+r.ky[k].luc+r.ky[k].img.length+(r.ky[k].rieng||"")).join("|")).slice(-12); return m.match(/.{4}/g).join("-"); }
 function renderKy(){
   if(!bb) return; const sl=kySlots(bb); const hong=sigInvalid(bb); const da=sl.filter(s=>sigValid(bb,s.k)).length;
   $("#kyBanner").innerHTML = hong.length ? `<div class="note e">Nội dung đã sửa sau khi ký: ${hong.length} chữ ký không còn hiệu lực, cần ký lại.</div>`
@@ -1246,10 +1310,10 @@ function spVe(){ const cv=$("#spCv"), g=cv.getContext("2d"), d=window.devicePixe
     const z=n[n.length-1]; g.lineTo(z[0]*cv.width,z[1]*cv.height); if(n.length===1){ g.lineTo(z[0]*cv.width+0.5,z[1]*cv.height+0.5); } g.stroke(); } }
 async function moKy(k){
   collect(); const s=kySlots(bb).find(x=>x.k===k); if(!s) return;
-  if(!s.ten){ toast("Nhập tên người ký trước đã."); return; }
+
   const hong=sigInvalid(bb); if(hong.length){ if(!confirm(`Nội dung đã thay đổi sau khi ký: ${hong.length} chữ ký cũ sẽ bị hủy. Tiếp tục ký?`)) return; hong.forEach(x=>delete bb.ky[x]); }
   const ok=await saveBB(true); if(!ok) return;   // lưu trước để chốt nội dung và số phiếu rồi mới ký
-  SP.k=k; SP.net=[]; $("#spTen").textContent=s.ten; $("#spVai").textContent=s.vai+" · "+bb.so;
+  SP.k=k; SP.net=[]; $("#spTenIn").value=s.ten||""; $("#spVai").textContent=s.vai+" · "+bb.so;
   $("#sigPad").classList.remove("hidden"); document.body.style.overflow="hidden"; requestAnimationFrame(spSize);
 }
 function dongKy(){ $("#sigPad").classList.add("hidden"); document.body.style.overflow=""; SP.k=null; }
@@ -1807,7 +1871,10 @@ function bind(){
   // Ký tên
   $("#kyList").onclick=e=>{const b=e.target.closest("[data-ky]"); if(b) moKy(b.dataset.ky);};
   $("#spHuy").onclick=dongKy; $("#spXoa").onclick=()=>{SP.net=[];spVe();};
-  $("#spXong").onclick=async()=>{ const o=xuatKy(); if(!o) return; collect(); const k=SP.k; bb.ky[k]={img:o.img,luc:o.luc,h:contentHash(bb,PHA_B.includes(k)?"B":"A")}; dongKy(); renderKy(); await saveBB(true); tkGhi("Ký tên",`${bb.so} · ${(kySlots(bb).find(s=>s.k===k)||{}).vai||k}`); toast("✅ Đã ký: "+(kySlots(bb).find(s=>s.k===k)||{}).ten); };
+  $("#spXong").onclick=async()=>{ const ten=fixPerson($("#spTenIn").value.trim()); if(!ten){ toast("Ghi họ tên người ký ở ô trên cùng."); $("#spTenIn").focus(); return; }
+    const o=xuatKy(); if(!o) return; collect(); const k=SP.k;
+    if(ten!==((kySlots(bb).find(s=>s.k===k)||{}).ten||"")){ datTenKy(bb,k,ten); fill(); }
+    bb.ky[k]={img:o.img,luc:o.luc,...kyBan(bb,k)}; dongKy(); renderKy(); await saveBB(true); tkGhi("Ký tên",`${bb.so} · ${(kySlots(bb).find(s=>s.k===k)||{}).vai||k}`); toast("✅ Đã ký: "+(kySlots(bb).find(s=>s.k===k)||{}).ten); };
   const cv=$("#spCv"); const pt=e=>{const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];};
   cv.addEventListener("pointerdown",e=>{e.preventDefault(); cv.setPointerCapture(e.pointerId); SP.dang=[pt(e)]; SP.net.push(SP.dang); spVe();});
   cv.addEventListener("pointermove",e=>{ if(!SP.dang) return; e.preventDefault(); const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e]; ev.forEach(x=>SP.dang.push(pt(x))); spVe();});
@@ -1931,6 +1998,28 @@ function bind(){
   $("#verTxt").textContent=PHIEN_BAN; $("#tkMaMay").textContent=maMay();
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&bb&&currentTab==="lap")saveDraft();});
 }
+/* ---------------------------- GIAO DIỆN ---------------------------- */
+const GD_MAU = [{k:"xanh",ten:"Xanh TEXO",c:"#01A0C7",d:"#00627a"},{k:"do",ten:"Đỏ",c:"#d32f2f",d:"#8e1414"},{k:"tim",ten:"Tím",c:"#7b3fbf",d:"#4b1f80"},
+                {k:"vang",ten:"Vàng",c:"#e0a100",d:"#7a5800"},{k:"la",ten:"Xanh lá",c:"#2e9b57",d:"#17623a"}];
+function gd(){ return {mau:"xanh",nen:"sang",dam:false,to:false,...store.get("giaoDien",{})}; }
+const _mqToi = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+function laToi(g){ return g.nen==="toi" || (g.nen==="may" && !!(_mqToi&&_mqToi.matches)); }
+function applyGD(){
+  const g=gd(), m=GD_MAU.find(x=>x.k===g.mau)||GD_MAU[0], rs=document.documentElement.style;
+  rs.setProperty("--cyan",m.c); rs.setProperty("--accd",m.d);
+  document.body.classList.toggle("th-mau",m.k!=="xanh"); document.body.classList.toggle("th-dam",!!g.dam); document.body.classList.toggle("th-to",!!g.to); document.body.classList.toggle("th-toi",laToi(g));
+  const mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.content=laToi(g)?"#101218":g.dam?m.d:"#0C0150";
+  if($("#gdMau")){
+    $("#gdMau").innerHTML=GD_MAU.map(x=>`<button type="button" class="chip${x.k===m.k?" on":""}" data-gd="mau" data-v="${x.k}"><span class="gd-sw" style="background:${x.c}"></span>${x.ten}</button>`).join("");
+    $("#gdNen").innerHTML=[["sang","☀️ Sáng"],["toi","🌙 Tối"],["may","📱 Theo điện thoại"]].map(([v,t])=>`<button type="button" class="chip${g.nen===v?" on":""}" data-gd="nen" data-v="${v}">${t}</button>`).join("");
+    $("#gdDam").innerHTML=[["0","Thường"],["1","Đậm – ngoài nắng"]].map(([v,t])=>`<button type="button" class="chip${String(+!!g.dam)===v?" on":""}" data-gd="dam" data-v="${v}">${t}</button>`).join("");
+    $("#gdTo").innerHTML=[["0","Thường"],["1","Chữ to"]].map(([v,t])=>`<button type="button" class="chip${String(+!!g.to)===v?" on":""}" data-gd="to" data-v="${v}">${t}</button>`).join("");
+  }
+}
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-gd]"); if(!b) return; const g=gd();
+  if(b.dataset.gd==="mau"||b.dataset.gd==="nen") g[b.dataset.gd]=b.dataset.v; else g[b.dataset.gd]=b.dataset.v==="1"; store.set("giaoDien",g); applyGD(); });
+applyGD();
+if(_mqToi&&_mqToi.addEventListener) _mqToi.addEventListener("change",()=>{ if(gd().nen==="may") applyGD(); });
 bind();
 if(isAuthed()) showApp(); else $("#login").classList.remove("hidden");
 if("serviceWorker" in navigator && location.protocol==="https:" && window.top===window.self){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
