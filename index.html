@@ -122,10 +122,10 @@ textarea{min-height:92px;resize:vertical}
 .sheet .imgs figure{margin:0;width:calc(50% - 3px);text-align:center;font-size:10pt;font-style:italic}
 .sheet .imgs img{width:100%;max-height:62mm;object-fit:cover;border:1px solid #aaa}
 .sheet table.sig{width:100%;border-collapse:collapse;margin-top:12px;page-break-inside:avoid}
-.sheet table.sig td{border-left:1px solid #777;border-right:1px solid #777;width:50%;vertical-align:top;padding:5px 8px}
-.sheet table.sig td.pt{border-top:1px solid #777;font-weight:bold;font-size:11pt;text-align:center;text-transform:uppercase}
-.sheet table.sig td.yk{font-size:11pt;line-height:1.3;white-space:pre-wrap;height:12mm}
-.sheet table.sig td.nm{border-bottom:1px solid #777;text-align:center;font-weight:bold;height:22mm;vertical-align:bottom}
+.sheet table.sig td{border:0;width:50%;vertical-align:top;padding:3px 8px;text-align:center}
+.sheet table.sig td.pt{padding-top:10px;font-weight:bold;font-size:11pt;text-align:center;text-transform:uppercase}
+.sheet table.sig td.yk{font-size:11pt;line-height:1.3;white-space:pre-wrap;text-align:left;font-style:italic}
+.sheet table.sig td.nm{text-align:center;font-weight:bold;height:22mm;vertical-align:bottom}
 .sheet .sigwrap{page-break-inside:avoid;break-inside:avoid}
 .sheet .ft{margin-top:10px;font-size:10pt;color:#444;border-top:1px solid #bbb;padding-top:4px;display:flex;justify-content:space-between}
 #printArea{display:none}
@@ -229,6 +229,7 @@ body.th-toi .cols i.p,body.th-toi .legend i.p{background:#9aa5ff}
 .sp-line{position:absolute;left:8%;right:8%;bottom:28%;border-bottom:1px solid #c9cfdf;pointer-events:none}
 .sp-hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12.5px;color:var(--mute);pointer-events:none}
 .sp-ft{display:flex;gap:10px;padding:8px 14px calc(12px + env(safe-area-inset-bottom))}.sp-ft .btn{flex:1;padding:14px}
+.sheet table.sig .kg{display:block;font-weight:normal;font-style:italic;font-size:10pt;text-transform:none}
 .sheet td.nm .sg{display:block;margin:0 auto 2px;max-height:16mm;max-width:90%}
 .sheet td.nm .sgt{display:block;font-size:8pt;font-weight:normal;color:#555}
 .switch{display:flex;align-items:center;gap:8px;font-size:14.5px;margin-top:10px}
@@ -720,7 +721,7 @@ body.th-toi .cols i.p,body.th-toi .legend i.p{background:#9aa5ff}
    ===================================================================== */
 
 /* ---------------------------- CẤU HÌNH ---------------------------- */
-const PHIEN_BAN = "3.0.1 (04/12/2026)";
+const PHIEN_BAN = "3.0.2 (04/12/2026)";
 /* Thống kê sử dụng: địa chỉ web app Apps Script gắn với Google Sheet thống kê.
    Để trống thì app không gửi gì. Có thể đặt sau bằng tệp cau-hinh.json cạnh index.html: {"thongKeUrl":"https://script.google.com/macros/s/…/exec"} */
 const THONG_KE_URL = "https://script.google.com/macros/s/AKfycbzDbqWyEW7C9R8UfKWUS7wbZL56pjXbvRGJ0OcHvfaFI6L7sD8qq1X9mDpUdp8mkMJgfw/exec";
@@ -1590,7 +1591,7 @@ function htmlOf(m){
     if(b.t==="sig"){
       let ps=b.parties.slice(); if(ps.length===1) ps=[null,ps[0]];
       let rows=""; for(let i=0;i<ps.length;i+=2){ const pr=[ps[i],ps[i+1]]; const cell=(x,f)=>x?f(x):"<td class='empty'></td>"; const anyYk=pr.some(x=>x&&x.yk);
-        rows+="<tr>"+pr.map(x=>cell(x,x=>`<td class="pt">${esc(x.label)}</td>`)).join("")+"</tr>";
+        rows+="<tr>"+pr.map(x=>cell(x,x=>`<td class="pt">${esc(x.label)}<span class="kg">(Ký, ghi rõ họ tên)</span></td>`)).join("")+"</tr>";
         if(anyYk) rows+="<tr>"+pr.map(x=>cell(x,x=>`<td class="yk">${esc(x.yk||"")}</td>`)).join("")+"</tr>";
         rows+="<tr>"+pr.map(x=>cell(x,x=>`<td class="nm">${x.img?`<img class="sg" src="${x.img}" alt="chữ ký">`:""}${esc(x.name||"")}${x.img?`<span class="sgt">Ký trên app lúc ${fmtT(x.luc)}</span>`:""}</td>`)).join("")+"</tr>"; }
       h+=`<div class="sigwrap">${b.title?`<div class="sec">${esc(b.title)}</div>`:""}<table class="sig">${rows}</table></div>`;
@@ -1639,9 +1640,9 @@ async function docxOf(m){
       if(b.title) body+=sec(b.title);
       let ps=b.parties.slice(); if(ps.length===1) ps=[null,ps[0]]; const rows=[];
       for(let i=0;i<ps.length;i+=2){ const pr=[ps[i],ps[i+1]]; const anyYk=pr.some(x=>x&&x.yk);
-        rows.push(pr.map(x=>x?{x:para(run(x.label,{b:true,sz:22}),{jc:"center",keep:true}),bd:true}:{nob:true}));
-        if(anyYk) rows.push(pr.map(x=>x?{x:para(run(x.yk||"",{sz:22}),{after:0,keep:true}),bd:true}:{nob:true}));
-        rows.push(pr.map(x=>x?{x:para("",{after:0,keep:true})+para("",{after:0,keep:true})+para("",{after:0,keep:true})+para(run(x.name||"",{b:true}),{jc:"center",after:60}),bd:true}:{nob:true})); }
+        rows.push(pr.map(x=>x?{x:para(run(x.label,{b:true,sz:22}),{jc:"center",after:0,keep:true})+para(run("(Ký, ghi rõ họ tên)",{i:true,sz:20}),{jc:"center",keep:true}),nob:true}:{nob:true}));
+        if(anyYk) rows.push(pr.map(x=>x?{x:para(run(x.yk||"",{i:true,sz:22}),{after:0,keep:true}),nob:true}:{nob:true}));
+        rows.push(pr.map(x=>x?{x:para("",{after:0,keep:true})+para("",{after:0,keep:true})+para("",{after:0,keep:true})+para(run(x.name||"",{b:true}),{jc:"center",after:60}),nob:true}:{nob:true})); }
       body+=tbl(rows,[W/2,W/2],{border:false,cant:true});
     }
   }
@@ -1671,7 +1672,9 @@ function hintFor(st,msg){
   if(st===0) return "Không kết nối được (mất mạng hoặc nhà cung cấp chặn gọi từ trình duyệt).";
   return msg||"Lỗi không xác định.";
 }
-async function http(url,opt){let r;try{r=await fetch(url,opt);}catch(e){const er=new Error(hintFor(0));er.st=0;throw er;}
+async function http(url,opt){let r;const ac=new AbortController(),hen=setTimeout(()=>ac.abort(),AI_CHO_TOI_DA*1000);
+  try{r=await fetch(url,{...opt,signal:ac.signal});}catch(e){clearTimeout(hen);const er=new Error(e.name==="AbortError"?`AI không trả lời sau ${AI_CHO_TOI_DA} giây. Mạng tới máy chủ AI đang chậm hoặc key đang bị Google xếp hàng – thử lại, hoặc dùng model flash-lite.`:hintFor(0));er.st=0;throw er;}
+  clearTimeout(hen);
   const t=await r.text(); let j=null; try{j=JSON.parse(t);}catch(e){}
   if(!r.ok){const m=(j&&(j.error&&(j.error.message||j.error)))||t.slice(0,200);const er=new Error(hintFor(r.status,String(m))+" ["+r.status+"] "+String(m).slice(0,160));er.st=r.status;throw er;}
   return j;}
@@ -1691,16 +1694,28 @@ async function listModels(c){
   if(c.provider==="openai") ids=ids.filter(n=>/^(gpt|o\d|chatgpt)/i.test(n)&&!/audio|realtime|tts|transcribe|image|search/i.test(n));
   return ids.sort();
 }
-async function geminiOnce(system,user,c){
-    const j=await http(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.key},
-      body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text:user}]}],generationConfig:{temperature:0.3,maxOutputTokens:8192,responseMimeType:"application/json"}})});
+/* Mức "suy nghĩ" của Gemini: việc chỉnh câu không cần suy luận dài. Để mặc định thì model 2.5/3.x tự nghĩ rất lâu trước khi trả lời */
+function geminiNghi(m){ m=String(m||"").toLowerCase();
+  if(/gemini-[3-9]/.test(m)) return {thinkingLevel:"low"};
+  if(/2\.5-flash/.test(m)) return {thinkingBudget:0};
+  if(/2\.5-pro/.test(m)) return {thinkingBudget:128};
+  return null; }
+const AI_CHO_TOI_DA = 60;   // giây – quá thời gian này thì dừng và báo, không treo nút
+async function geminiOnce(system,user,c,boNghi){
+    const gc={temperature:0.3,maxOutputTokens:8192,responseMimeType:"application/json"}, ng=!boNghi&&geminiNghi(c.model); if(ng) gc.thinkingConfig=ng;
+    let j; try{ j=await http(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.key},
+      body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text:user}]}],generationConfig:gc})}); }
+    catch(e){ if(ng&&e.st===400&&/think/i.test(e.message)) return geminiOnce(system,user,c,true); throw e; }
+    return geminiText(j);
+}
+function geminiText(j){
     const cand=(j.candidates||[])[0]; const t=cand&&cand.content&&(cand.content.parts||[]).map(p=>p.text||"").join("");
     if(!t) throw new Error("AI không trả nội dung"+(cand&&cand.finishReason?" ("+cand.finishReason+")":"")+". Thử lại hoặc chọn model flash khác.");
     return t;
 }
 /* Mọi lần gọi AI đều ghi thống kê: chức năng, nhà cung cấp, chạy được hay lỗi (không ghi nội dung, không ghi key) */
 async function callAI(system,user,c){
-  const cfg=c||aiCfg(); const noi=system===AI_SYSTEM?"Soạn nội dung":system===AI_CAP?"Chú thích ảnh":system===AI_YK?"Ý kiến các bên":/kiểm tra kết nối/i.test(user)?"Thử kết nối":/RFI|RFA/.test(system)?"Soạn RFI/RFA":"Khác";
+  const cfg=c||aiCfg(); const noi=system===AI_SYSTEM?"Soạn nội dung":system===AI_CAP?"Chú thích ảnh":system===AI_YK?"Ý kiến các bên":/kiểm tra kết nối/i.test(user)?"Thử kết nối":/RFI|RFA/.test(system)?"Soạn RFI/RFA":system===AI_NK?"Nhật ký":system===AI_BC?"Báo cáo":"Khác";
   const t0=Date.now();
   try{ const t=await callAI0(system,user,c); tkGhi("AI soạn",`${noi} · ${cfg.provider} ${aiCfg().model||cfg.model||""} · ${((Date.now()-t0)/1000).toFixed(1)} s`,"ok"); return t; }
   catch(e){ tkGhi("AI soạn",`${noi} · ${cfg.provider} ${cfg.model||""} · ${String(e.message||e).slice(0,60)}`,"lỗi"); throw e; }
@@ -1760,7 +1775,9 @@ const AI_CAP=`Bạn là kỹ sư giám sát xây dựng. Chỉnh các chú thíc
 Giữ nguyên ý, không thêm chi tiết không có. Chú thích rỗng thì trả chuỗi rỗng.
 Chỉ trả về JSON: {"chu_thich":["..."]} – đúng số phần tử và đúng thứ tự như đầu vào.`;
 function aiMsg(id,m,t){const el=$(id); if(!el) return; el.textContent=m; el.className=m?("note "+(t==="e"?"e":"w")):"hidden";}
-async function withBusy(btn,fn){const old=btn.innerHTML;btn.disabled=true;btn.innerHTML=`<span class="spin" style="border-color:rgba(0,0,0,.2);border-top-color:var(--indigo)"></span> Đang xử lý…`;try{await fn();}finally{btn.disabled=false;btn.innerHTML=old;}}
+async function withBusy(btn,fn){const old=btn.innerHTML,t0=Date.now(),nd=s=>`<span class="spin" style="border-color:rgba(0,0,0,.2);border-top-color:var(--indigo)"></span> Đang xử lý…${s>=3?" "+s+" s":""}`;
+  btn.disabled=true;btn.innerHTML=nd(0);const dem=setInterval(()=>{btn.innerHTML=nd(Math.round((Date.now()-t0)/1000));},1000);
+  try{await fn();}finally{clearInterval(dem);btn.disabled=false;btn.innerHTML=old;}}
 async function runAI(mode,btn){
   collect(); aiMsg("#aiInline","");
   if(mode==="polish"&&!bb.noiDung.trim()) mode="draft";
@@ -2182,8 +2199,8 @@ async function nkAI(btn){
   if(!aiCfg().key){ toast("Chưa gắn AI – vào ⚙️ Cài đặt để dán key (Gemini miễn phí).",4000); return; }
   await withBusy(btn,async()=>{ try{
     const o=parseJSONLoose(await callAI(AI_NK,`Dự án: ${tenDA($("#nkDuAn").value)||"(không theo dự án)"}\nNhóm việc: ${NK.nhom||"(chưa chọn)"}\nGhi chú: ${t}`));
-    if(o.noi_dung){ $("#nkNd").value=String(o.noi_dung).trim(); tkGhi("AI soạn","nhật ký · ok","ok",null); toast("✨ Đã chỉnh câu – xem lại rồi bấm Ghi."); }
-  }catch(e){ tkGhi("AI soạn","nhật ký · "+String(e.message||e).slice(0,50),"lỗi",null); toast("❌ "+(e.message||e),4500); } });
+    if(o.noi_dung){ $("#nkNd").value=String(o.noi_dung).trim(); toast("✨ Đã chỉnh câu – xem lại rồi bấm Ghi."); }
+  }catch(e){ toast("❌ "+(e.message||e),4500); } });
 }
 const AI_NK=`Bạn giúp cán bộ tư vấn xây dựng (tư vấn giám sát, quản lý dự án, văn phòng) ghi NHẬT KÝ CÔNG VIỆC hằng ngày.
 Viết lại ghi chú thô (viết tắt, không dấu, đọc bằng giọng nói, sai chính tả) thành câu nhật ký: tiếng Việt có dấu, ngắn gọn, rõ việc đã làm, đúng thuật ngữ xây dựng.
@@ -2203,8 +2220,8 @@ async function aiBaoCao(btn,o1,o2,ngucanh,soanO1){
   await withBusy(btn,async()=>{ try{
     const t=parseJSONLoose(await callAI(AI_BC,`${ngucanh}\n\nÔ 1 – ${$(o1).dataset.ten}${!a&&soanO1?" (để trống – được soạn từ số liệu)":""}: ${a||"(trống)"}\nÔ 2 – ${$(o2).dataset.ten}: ${b||"(trống)"}`));
     if(t.o1!==undefined&&(a||soanO1)) $(o1).value=String(t.o1||"").trim(); if(t.o2!==undefined&&b) $(o2).value=String(t.o2||"").trim();
-    ok=true; tkGhi("AI soạn","báo cáo · ok","ok",null); toast("✨ Đã xong – xem lại, sửa nếu cần rồi ký.");
-  }catch(e){ tkGhi("AI soạn","báo cáo · "+String(e.message||e).slice(0,50),"lỗi",null); toast("❌ "+(e.message||e),4500); } });
+    ok=true; toast("✨ Đã xong – xem lại, sửa nếu cần rồi ký.");
+  }catch(e){ toast("❌ "+(e.message||e),4500); } });
   return ok;
 }
 async function nguCanhBC(loai,khoa){
