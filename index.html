@@ -381,10 +381,11 @@ body.th-toi .cols i.p,body.th-toi .legend i.p{background:#9aa5ff}
     <div class="chips xchips" id="xCo"></div>
     <label class="switch"><input type="checkbox" data-x="stamp"> In giờ chụp và tên dự án lên góc ảnh</label>
     <div id="bcaList" style="margin-top:6px"></div>
-    <div class="btns" style="margin-top:10px"><button class="btn o s" id="btnAiCap">✨ AI chỉnh chú thích</button><button class="btn o s" id="btnSortT">Xếp lại theo giờ chụp</button></div>
-    <div id="aiMsgBCA" class="hidden"></div>
+    <div class="btns" style="margin-top:10px"><button class="btn o s" id="btnSortT">Xếp lại theo giờ chụp</button></div>
     <label class="f" style="margin-top:12px">Nhận xét chung (không bắt buộc)</label>
-    <textarea id="fNhanXet" placeholder="VD: Công tác thi công phần thô tầng 5 cơ bản đảm bảo tiến độ."></textarea>
+    <textarea id="fNhanXet" placeholder="Gõ ý chính, hoặc để trống cho AI tổng hợp từ chú thích ảnh"></textarea>
+    <div class="ai-dong"><button type="button" class="btn c" id="btnAiCap">✨ AI soạn báo cáo ảnh</button><span class="hint">Chỉnh câu các chú thích đã gõ, đặt tiêu đề nếu trống, viết nhận xét chung từ chú thích. Ảnh chưa có chú thích thì để nguyên.</span></div>
+    <div id="aiMsgBCA" class="hidden"></div>
   </div>
 
   <!-- 2c. GIAO NHẬN HỒ SƠ -->
@@ -394,6 +395,9 @@ body.th-toi .cols i.p,body.th-toi .legend i.p{background:#9aa5ff}
     <div class="chips xchips" id="xHuong"></div>
     <label class="f">Chạm để thêm nhanh</label>
     <div class="chips" id="gnQuick"></div>
+    <label class="f">Hoặc gõ / đọc nhanh cả danh mục</label>
+    <textarea id="gnNhanh" rows="3" placeholder="VD: 3 bộ bản vẽ kết cấu bản gốc, 1 biện pháp thi công cọc khoan nhồi bản sao, CO CQ thép đợt 5"></textarea>
+    <div class="ai-dong"><button type="button" class="btn c" id="btnGnAI">✨ Tách thành danh mục</button><span class="hint">Có AI thì AI tách và chuẩn hóa tên; chưa gắn AI app vẫn tự tách theo dấu phẩy, xuống dòng.</span></div>
     <div id="gnRows"></div>
     <div class="btns" style="margin-top:10px"><button class="btn o s" id="btnGnAdd">+ Dòng trống</button></div>
     <div class="row" style="margin-top:6px">
@@ -721,7 +725,7 @@ body.th-toi .cols i.p,body.th-toi .legend i.p{background:#9aa5ff}
    ===================================================================== */
 
 /* ---------------------------- CẤU HÌNH ---------------------------- */
-const PHIEN_BAN = "3.0.2 (04/12/2026)";
+const PHIEN_BAN = "3.0.3 (04/12/2026)";
 /* Thống kê sử dụng: địa chỉ web app Apps Script gắn với Google Sheet thống kê.
    Để trống thì app không gửi gì. Có thể đặt sau bằng tệp cau-hinh.json cạnh index.html: {"thongKeUrl":"https://script.google.com/macros/s/…/exec"} */
 const THONG_KE_URL = "https://script.google.com/macros/s/AKfycbzDbqWyEW7C9R8UfKWUS7wbZL56pjXbvRGJ0OcHvfaFI6L7sD8qq1X9mDpUdp8mkMJgfw/exec";
@@ -1279,7 +1283,8 @@ async function readExif(file){
   }catch(e){}
   return {};
 }
-function resizeImage(file,M=1280,q=0.72){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const r=Math.min(1,M/Math.max(w,h));w=Math.round(w*r);h=Math.round(h*r);const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",q));};im.onerror=e=>{URL.revokeObjectURL(url);rej(e);};im.src=url;});}
+function resizeImage(file,M=2048,q=0.86){   // 3.0.3: ảnh lưu 2048 px, chất lượng 0,86 (trước 1280 px / 0,72 – in ra bị mờ)
+return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const r=Math.min(1,M/Math.max(w,h));w=Math.round(w*r);h=Math.round(h*r);const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",q));};im.onerror=e=>{URL.revokeObjectURL(url);rej(e);};im.src=url;});}
 async function addPhotos(files,target){
   collect();
   const arr = target==="anhSau" ? (bb.x.anhSau=bb.x.anhSau||[]) : bb.anh;
@@ -1298,10 +1303,10 @@ async function addPhotos(files,target){
 function sortByTime(){ bb.anh.sort((a,b)=>(a.t||9e15)-(b.t||9e15)); }
 /* In giờ chụp + tên dự án lên góc ảnh (chỉ khi xuất) */
 function stampPhoto(ph,text){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext("2d");g.drawImage(im,0,0);
-  const fs=Math.max(14,Math.round(c.width*0.026)), pd=Math.round(fs*0.5); g.font=`600 ${fs}px Arial, sans-serif`;
+  const fs=Math.max(18,Math.round(c.width*0.03)), pd=Math.round(fs*0.5); g.font=`bold ${fs}px Arial, sans-serif`;
   const w=Math.min(c.width,g.measureText(text).width+pd*2), h=fs+pd*2;
   g.fillStyle="rgba(12,1,80,0.62)"; g.fillRect(0,c.height-h,w,h); g.fillStyle="#fff"; g.textBaseline="middle"; g.fillText(text,pd,c.height-h/2,c.width-pd*2);
-  res(c.toDataURL("image/jpeg",0.8));};im.onerror=()=>res(ph.src);im.src=ph.src;});}
+  res(c.toDataURL("image/jpeg",0.93));};im.onerror=()=>res(ph.src);im.src=ph.src;});}
 async function prepareRecord(r){
   r=normRec(JSON.parse(JSON.stringify(r)));
   /* Xác định chữ ký hợp lệ và mã xác thực trên bản gốc, TRƯỚC khi đóng dấu giờ lên ảnh
@@ -1473,11 +1478,11 @@ function xuatKy(){
   const pts=SP.net.flat(); if(pts.length<6){ toast("Chưa có nét ký."); return null; }
   const cv=$("#spCv"); let x0=1,y0=1,x1=0,y1=0; pts.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);});
   const pad=0.02, W=cv.width, H=cv.height; const sx=Math.max(0,(x0-pad)*W), sy=Math.max(0,(y0-pad)*H), sw=Math.min(W,(x1+pad)*W)-sx, sh=Math.min(H,(y1+pad)*H)-sy;
-  const sc=Math.min(1,600/sw), o=document.createElement("canvas"); o.width=Math.round(sw*sc); o.height=Math.round(sh*sc)+Math.round(22);
-  const g=o.getContext("2d"); g.drawImage(cv,sx,sy,sw,sh,0,0,o.width,o.height-22);
+  const sc=Math.min(1,1200/sw), o=document.createElement("canvas"); o.width=Math.round(sw*sc); o.height=Math.round(sh*sc)+(o._c=Math.max(22,Math.round(sw*sc*0.045)));
+  const g=o.getContext("2d"); const ch=o._c; g.drawImage(cv,sx,sy,sw,sh,0,0,o.width,o.height-ch);
   // in chìm số phiếu + giờ ký vào chính ảnh chữ ký
-  const so=SP.nhan||bb.so, luc=Date.now(), txt=`${so} · ${fmtT(luc)}`; g.font="14px Arial, sans-serif"; g.fillStyle="rgba(90,100,120,.75)"; g.textAlign="center"; g.fillText(txt,o.width/2,o.height-5,o.width-4);
-  g.save(); g.globalAlpha=.13; g.translate(o.width/2,(o.height-22)/2); g.rotate(-0.12); g.font=`bold ${Math.max(14,Math.round(o.height*.22))}px Arial`; g.fillStyle="#0b2a8a"; g.fillText(so,0,6,o.width); g.restore();
+  const so=SP.nhan||bb.so, luc=Date.now(), txt=`${so} · ${fmtT(luc)}`; g.font=`${Math.max(14,Math.round(o.width*0.03))}px Arial, sans-serif`; g.fillStyle="rgba(90,100,120,.75)"; g.textAlign="center"; g.fillText(txt,o.width/2,o.height-Math.round(ch*0.25),o.width-4);
+  g.save(); g.globalAlpha=.13; g.translate(o.width/2,(o.height-ch)/2); g.rotate(-0.12); g.font=`bold ${Math.max(14,Math.round(o.height*.22))}px Arial`; g.fillStyle="#0b2a8a"; g.fillText(so,0,6,o.width); g.restore();
   return {img:o.toDataURL("image/png"),luc};
 }
 
@@ -1715,7 +1720,7 @@ function geminiText(j){
 }
 /* Mọi lần gọi AI đều ghi thống kê: chức năng, nhà cung cấp, chạy được hay lỗi (không ghi nội dung, không ghi key) */
 async function callAI(system,user,c){
-  const cfg=c||aiCfg(); const noi=system===AI_SYSTEM?"Soạn nội dung":system===AI_CAP?"Chú thích ảnh":system===AI_YK?"Ý kiến các bên":/kiểm tra kết nối/i.test(user)?"Thử kết nối":/RFI|RFA/.test(system)?"Soạn RFI/RFA":system===AI_NK?"Nhật ký":system===AI_BC?"Báo cáo":"Khác";
+  const cfg=c||aiCfg(); const noi=system===AI_SYSTEM?"Soạn nội dung":system===AI_CAP?"Báo cáo ảnh":system===AI_GN?"Giao nhận":system===AI_YK?"Ý kiến các bên":/kiểm tra kết nối/i.test(user)?"Thử kết nối":/RFI|RFA/.test(system)?"Soạn RFI/RFA":system===AI_NK?"Nhật ký":system===AI_BC?"Báo cáo":"Khác";
   const t0=Date.now();
   try{ const t=await callAI0(system,user,c); tkGhi("AI soạn",`${noi} · ${cfg.provider} ${aiCfg().model||cfg.model||""} · ${((Date.now()-t0)/1000).toFixed(1)} s`,"ok"); return t; }
   catch(e){ tkGhi("AI soạn",`${noi} · ${cfg.provider} ${cfg.model||""} · ${String(e.message||e).slice(0,60)}`,"lỗi"); throw e; }
@@ -1771,9 +1776,12 @@ const AI_RF=(rf)=>`Bạn là kỹ sư tư vấn giám sát xây dựng tại Vi�
 Viết lại nội dung người dùng ghi thành văn phong công văn kỹ thuật: tiếng Việt có dấu, lịch sự, ngắn gọn, rõ từng ý; nhiều ý thì mỗi ý một dòng bắt đầu bằng "- ".
 Không bịa thông tin, số liệu, tên bản vẽ, tên người, điều khoản hợp đồng hay pháp lý không có trong ghi chú.
 Chỉ trả về JSON: {"ve_viec":"tiêu đề ngắn tối đa 12 từ","noi_dung":"nội dung đã chỉnh"}`;
-const AI_CAP=`Bạn là kỹ sư giám sát xây dựng. Chỉnh các chú thích ảnh hiện trường cho gọn, đúng thuật ngữ xây dựng, tiếng Việt có dấu, mỗi chú thích tối đa 20 từ, không dấu chấm cuối.
-Giữ nguyên ý, không thêm chi tiết không có. Chú thích rỗng thì trả chuỗi rỗng.
-Chỉ trả về JSON: {"chu_thich":["..."]} – đúng số phần tử và đúng thứ tự như đầu vào.`;
+const AI_CAP=`Bạn là kỹ sư tư vấn giám sát xây dựng, hoàn thiện BÁO CÁO HÌNH ẢNH hiện trường từ những gì người dùng đã gõ.
+1) "chu_thich": mảng cùng số phần tử, cùng thứ tự với chú thích đưa vào. Chỉnh mỗi chú thích cho gọn (một câu), tiếng Việt có dấu, đúng thuật ngữ xây dựng. Chú thích rỗng thì trả chuỗi rỗng – không tự nghĩ nội dung ảnh.
+2) "tieu_de": nếu tiêu đề hiện có trống thì đặt tiêu đề ngắn (dưới 12 chữ) từ chú thích, hạng mục; nếu đã có thì trả chuỗi rỗng.
+3) "nhan_xet": nếu người dùng đã gõ nhận xét thì chỉnh câu, giữ nguyên ý; nếu trống thì viết 1–3 câu tổng hợp CHỈ từ các chú thích (tình hình thi công, tồn tại thấy trong chú thích); không có chú thích thì trả chuỗi rỗng.
+Không bịa số liệu, kết luận, tên người, thời hạn không có trong đề bài.
+Chỉ trả về JSON: {"chu_thich":["..."],"tieu_de":"","nhan_xet":""}`;
 function aiMsg(id,m,t){const el=$(id); if(!el) return; el.textContent=m; el.className=m?("note "+(t==="e"?"e":"w")):"hidden";}
 async function withBusy(btn,fn){const old=btn.innerHTML,t0=Date.now(),nd=s=>`<span class="spin" style="border-color:rgba(0,0,0,.2);border-top-color:var(--indigo)"></span> Đang xử lý…${s>=3?" "+s+" s":""}`;
   btn.disabled=true;btn.innerHTML=nd(0);const dem=setInterval(()=>{btn.innerHTML=nd(Math.round((Date.now()-t0)/1000));},1000);
@@ -1805,13 +1813,36 @@ async function runAIRF(btn){
       if(o.noi_dung) bb.noiDung=String(o.noi_dung); if(o.ve_viec&&!bb.veViec) bb.veViec=o.ve_viec; fill(); saveDraft(); toast("✨ Đã chỉnh văn phong."); }
     catch(e){ aiMsg("#aiMsgRF","❌ "+e.message,"e"); } });
 }
+/* 3.0.3: một nút AI cho cả báo cáo ảnh – chú thích, tiêu đề, nhận xét chung (chỉ dựa trên chữ người dùng đã gõ, không nhìn ảnh để bịa) */
 async function runAICap(btn){
   collect(); aiMsg("#aiMsgBCA","");
-  if(!bb.anh.some(a=>a.cap.trim())){aiMsg("#aiMsgBCA","Chưa có chú thích nào để chỉnh. Gõ vài chữ dưới ảnh trước.","w");return;}
-  const user="Chú thích (theo thứ tự):\n"+JSON.stringify(bb.anh.map(a=>a.cap||""));
+  const coCap=bb.anh.some(a=>a.cap.trim()), coNX=!!bb.noiDung.trim();
+  if(!coCap&&!coNX){aiMsg("#aiMsgBCA","Gõ vài chữ dưới ảnh (hoặc ý chính ở ô Nhận xét chung) rồi bấm AI.","w");return;}
+  const p=curProject()||{};
+  const user=`Dự án: ${p.ten||""}\nNhà thầu: ${bb.nhaThau||"(không rõ)"}\nVị trí / hạng mục: ${bb.viTri||"(không rõ)"}\nTiêu đề hiện có: ${bb.veViec||"(trống)"}\nNhận xét chung người dùng gõ: ${bb.noiDung||"(trống)"}\nChú thích ảnh (theo thứ tự, chuỗi rỗng = ảnh chưa có chú thích):\n${JSON.stringify(bb.anh.map(a=>a.cap||""))}`;
   await withBusy(btn,async()=>{ try{ const o=parseJSONLoose(await callAI(AI_CAP,user)); const c=o.chu_thich||[];
-      bb.anh.forEach((a,i)=>{ if(a.cap.trim()&&typeof c[i]==="string"&&c[i].trim()) a.cap=c[i].trim(); }); renderBCA(); saveDraft(); toast("✨ Đã chỉnh chú thích."); }
+      bb.anh.forEach((a,i)=>{ if(a.cap.trim()&&typeof c[i]==="string"&&c[i].trim()) a.cap=c[i].trim(); });
+      if(!bb.veViec.trim()&&o.tieu_de) bb.veViec=String(o.tieu_de).trim();
+      if(o.nhan_xet&&String(o.nhan_xet).trim()) bb.noiDung=String(o.nhan_xet).trim();
+      fill(); saveDraft(); toast("✨ Đã soạn – xem lại chú thích, tiêu đề, nhận xét."); }
     catch(e){ aiMsg("#aiMsgBCA","❌ "+e.message,"e"); } });
+}
+/* 3.0.3: giao nhận – tách đoạn gõ/đọc nhanh thành các dòng danh mục */
+const AI_GN=`Bạn giúp lập BIÊN BẢN GIAO NHẬN HỒ SƠ trong xây dựng. Tách đoạn người dùng gõ hoặc đọc (có thể viết tắt, không dấu) thành danh mục tài liệu.
+Mỗi mục: "ten" = tên tài liệu/vật phẩm viết đầy đủ, tiếng Việt có dấu, đúng thuật ngữ (CO = chứng nhận xuất xứ, CQ = chứng nhận chất lượng, BVTC = bản vẽ thi công, BPTC = biện pháp thi công, HDTC = hồ sơ dự thầu… chỉ mở khi chắc chắn); "sl" = số bản (số nguyên, không nói thì 1); "goc" = true nếu bản gốc, false nếu bản sao/photo/scan (không nói thì true).
+Giữ nguyên số hiệu, đợt, tầng, hạng mục người dùng nêu. Không thêm tài liệu không có trong đoạn.
+Chỉ trả về JSON: {"muc":[{"ten":"","sl":1,"goc":true}]}`;
+function tachGNThuong(t){ return t.split(/[\n;,]+/).map(x=>x.trim()).filter(Boolean).map(x=>{ let sl=1, goc=!/\b(sao|photo|scan|bản chụp)\b/i.test(x);
+  const m=x.match(/^(\d+)\s*(bộ|bản|quyển|tập|file|cuốn|tờ)?\s+/i); if(m){ sl=+m[1]; x=x.slice(m[0].length); }
+  x=x.replace(/\b(bản\s*)?(gốc|sao|photo|scan)\b/ig,"").replace(/\s{2,}/g," ").trim(); return {ten:x.charAt(0).toUpperCase()+x.slice(1),sl,goc}; }).filter(r=>r.ten); }
+async function runAIGN(btn){
+  collect(); const t=$("#gnNhanh").value.trim(); if(!t){ toast("Gõ hoặc đọc nhanh danh mục vào ô trên trước."); $("#gnNhanh").focus(); return; }
+  const them=ds=>{ const cu=bb.x.rows.filter(r=>r.ten.trim()); ds.forEach(r=>{ if(!cu.some(c=>nkey(c.ten)===nkey(r.ten))) cu.push({ten:String(r.ten).trim(),sl:Math.max(1,parseInt(r.sl)||1),goc:r.goc!==false}); });
+    bb.x.rows=cu; $("#gnNhanh").value=""; renderGN(); saveDraft(); };
+  if(!aiCfg().key){ const ds=tachGNThuong(t); them(ds); toast(`Đã tách ${ds.length} mục (chưa gắn AI nên tách theo dấu phẩy, xuống dòng).`,3500); return; }
+  await withBusy(btn,async()=>{ try{ const o=parseJSONLoose(await callAI(AI_GN,"Đoạn người dùng nhập:\n"+t)); const ds=(o.muc||[]).filter(r=>r&&r.ten);
+      if(!ds.length) throw new Error("AI không tách được mục nào."); them(ds); toast(`✨ Đã thêm ${ds.length} mục – kiểm tra số bản, gốc/sao.`); }
+    catch(e){ const ds=tachGNThuong(t); them(ds); toast("AI lỗi, app tự tách "+ds.length+" mục: "+(e.message||e),4500); } });
 }
 const AI_YK=`Bạn là kỹ sư xây dựng tại Việt Nam, soạn Ý KIẾN của một bên ký trong biên bản hiện trường hoặc NCR.
 Nếu đã có ý kiến: chỉnh lại cho đúng văn phong biên bản, giữ nguyên ý. Nếu chưa có: gợi ý một ý kiến ngắn, phù hợp vai trò của bên đó và nội dung biên bản.
@@ -2073,10 +2104,11 @@ async function pdfTuHtml(html,name){
     if(document.fonts&&document.fonts.ready) await document.fonts.ready;
     const goc=khung.firstElementChild||khung, tong=Math.ceil(goc.getBoundingClientRect().height);
     const trang=chiaTrang(tong,cao,diemNgat(goc)), anh=[];
-    const tl=Math.min(2.2,Math.max(1.6,window.devicePixelRatio||2));   // khoảng 160–210 dpi
+    // 3.0.3: dựng trang ở khoảng 290 dpi (trước 160–210 dpi làm chữ, chữ ký, ảnh bị mờ); máy ít RAM thì 2,5 lần (~240 dpi)
+    const tl=(navigator.deviceMemory&&navigator.deviceMemory<4)?2.5:3;
     for(const [a,b] of trang){
       const cv=await html2canvas(goc,{scale:tl,backgroundColor:"#ffffff",logging:false,useCORS:true,y:a,height:b-a,width:rong,windowWidth:rong,scrollX:0,scrollY:0});
-      const d=cv.toDataURL("image/jpeg",0.86); anh.push({jpg:Uint8Array.from(atob(d.split(",")[1]),c=>c.charCodeAt(0)),w:cv.width,h:cv.height,cao:b-a});
+      const d=cv.toDataURL("image/jpeg",0.93); anh.push({jpg:Uint8Array.from(atob(d.split(",")[1]),c=>c.charCodeAt(0)),w:cv.width,h:cv.height,cao:b-a});
     }
     const blob=ghepPDF(anh,rong);
     return {name,blob};
@@ -2612,6 +2644,7 @@ function bind(){
   $("#btnSortT").onclick=()=>{collect();sortByTime();renderBCA();saveDraft();toast("Đã xếp theo giờ chụp.");};
   // Giao nhận
   $("#gnQuick").onclick=e=>{const b=e.target.closest("[data-doc]");if(!b)return;collect();bb.x.rows.push({ten:b.dataset.doc,sl:1,goc:true});renderGN();saveDraft();};
+  $("#btnGnAI").onclick=e=>runAIGN(e.currentTarget);
   $("#btnGnAdd").onclick=()=>{collect();bb.x.rows.push({ten:"",sl:1,goc:true});renderGN();const ins=$$("#gnRows input[data-f=ten]");ins[ins.length-1].focus();};
   $("#gnRows").onclick=e=>{const g=e.target.closest("[data-goc]"),d=e.target.closest("[data-gdel]");if(!g&&!d)return;collect();
     if(g){const r=bb.x.rows[+g.dataset.goc];r.goc=!r.goc;} if(d){bb.x.rows.splice(+d.dataset.gdel,1);} renderGN();saveDraft();};
