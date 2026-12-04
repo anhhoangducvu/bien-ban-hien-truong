@@ -422,19 +422,19 @@ body.th-toi #sigPad #spTenIn{background:#fff;color:#0b0b10}
     <div class="photos" id="photoGridSau"></div>
   </details>
 
-  <!-- 5. KÝ TÊN (mọi loại phiếu) -->
-  <div class="card" id="kyCard">
-    <h2><span class="n"><span>✍</span></span>Ký tên trên màn hình</h2>
-    <div class="hint">Từng người ký tươi trực tiếp (bút cảm ứng hoặc ngón tay). Chữ ký chỉ dùng cho phiếu này, không lưu để dùng lại. Bản PDF có chữ ký; bản Word để sửa thì không kèm chữ ký.</div>
-    <div id="kyBanner"></div>
-    <div id="kyList"></div>
-  </div>
-
   <!-- 4. NGƯỜI KÝ (BBHT, NCR) -->
   <div class="card" data-show="BBHT NCR">
     <h2><span class="n"><span>4</span></span>Ý kiến và người ký</h2>
     <div class="hint">Chọn nhà thầu là máy tự điền những người hay ký cùng lần trước.</div>
     <div id="parties"></div>
+  </div>
+
+  <!-- 5. KÝ TÊN (mọi loại phiếu) – luôn ở cuối: điền xong mọi thứ mới ký -->
+  <div class="card" id="kyCard">
+    <h2><span class="n"><span>✍</span></span>Ký tên trên màn hình</h2>
+    <div class="hint">Từng người ký tươi trực tiếp (bút cảm ứng hoặc ngón tay). Ký sau cùng, khi nội dung, ảnh, ý kiến đã xong. Chữ ký chỉ dùng cho phiếu này, không lưu để dùng lại. Bản PDF có chữ ký; bản Word để sửa thì không kèm chữ ký.</div>
+    <div id="kyBanner"></div>
+    <div id="kyList"></div>
   </div>
   </div>
 </section>
@@ -590,7 +590,7 @@ body.th-toi #sigPad #spTenIn{background:#fff;color:#0b0b10}
    ===================================================================== */
 
 /* ---------------------------- CẤU HÌNH ---------------------------- */
-const PHIEN_BAN = "2.10 (04/12/2026)";
+const PHIEN_BAN = "2.11 (04/12/2026)";
 /* Thống kê sử dụng: địa chỉ web app Apps Script gắn với Google Sheet thống kê.
    Để trống thì app không gửi gì. Có thể đặt sau bằng tệp cau-hinh.json cạnh index.html: {"thongKeUrl":"https://script.google.com/macros/s/…/exec"} */
 const THONG_KE_URL = "https://script.google.com/macros/s/AKfycbzDbqWyEW7C9R8UfKWUS7wbZL56pjXbvRGJ0OcHvfaFI6L7sD8qq1X9mDpUdp8mkMJgfw/exec";
@@ -1159,6 +1159,9 @@ function stampPhoto(ph,text){return new Promise(res=>{const im=new Image();im.on
   res(c.toDataURL("image/jpeg",0.8));};im.onerror=()=>res(ph.src);im.src=ph.src;});}
 async function prepareRecord(r){
   r=normRec(JSON.parse(JSON.stringify(r)));
+  /* Xác định chữ ký hợp lệ và mã xác thực trên bản gốc, TRƯỚC khi đóng dấu giờ lên ảnh
+     (đóng dấu làm đổi dữ liệu ảnh, nếu kiểm sau thì chữ ký bị coi là sai và không in ra) */
+  const kyOk={}; Object.keys(r.ky||{}).forEach(k=>{ const g=sigValid(r,k); if(g) kyOk[k]=g; }); const ma=maXacThuc(r); r._ky=kyOk; r._ma=ma;
   if(r.loai==="BCA"&&r.x.stamp){ const p=projects().find(x=>x.id===r.projectId)||{};
     for(const a of r.anh){ const txt=[a.t?fmtT(a.t):"",p.ten||""].filter(Boolean).join(" · "); if(txt) a.src=await stampPhoto(a,txt); } }
   return r;
@@ -1258,7 +1261,7 @@ function datTenKy(r,k,ten){
 }
 function rieng(r,k){ const f=(KY_RIENG[r.loai]||{})[k]; return f?JSON.stringify(f(r).map(v=>String(v||"").trim())):""; }
 function contentHash(r,pha){
-  const o=JSON.parse(JSON.stringify(r)); ["ky","updatedAt","createdAt","id","nguoiLap"].forEach(k=>delete o[k]);
+  const o=JSON.parse(JSON.stringify(r)); ["ky","updatedAt","createdAt","id","nguoiLap","_ky","_ma"].forEach(k=>delete o[k]);
   if(o.yk) Object.values(o.yk).forEach(v=>{ delete v.ky; delete v.yk; }); if(o.yk&&o.yk.KHAC) delete o.yk.KHAC.donVi;
   if(o.x){ delete o.x.giao; delete o.x.nhan; delete o.x.nguoiNhan; }
   return hashCore(o,pha);
@@ -1416,8 +1419,8 @@ function buildModel(r){
     B.push({t:"sig",parties:[{k:"TRALOI",label:"ĐẠI DIỆN "+r.x.guiToi.toUpperCase(),yk:"",name:r.x.nguoiNhan}],right:true});
     photos(`Ảnh minh họa kèm theo phiếu số ${r.so}`,r.anh,"M",false);
   }
-  B.forEach(b=>{ if(b.t==="sig") b.parties.forEach(x=>{ const g=x.k&&sigValid(r,x.k); if(g){ x.img=g.img; x.luc=g.luc; } }); });
-  const ma=maXacThuc(r);
+  B.forEach(b=>{ if(b.t==="sig") b.parties.forEach(x=>{ const g=x.k&&(r._ky?r._ky[x.k]:sigValid(r,x.k)); if(g){ x.img=g.img; x.luc=g.luc; } }); });
+  const ma=r._ma!==undefined?r._ma:maXacThuc(r);
   return {p,title,so:r.so,ngay:r.ngay,gio:r.gio,info:info.filter(Boolean),blocks:B,foot:`${isVP(p)&&L==="GN"?"Biên bản giao nhận":LOAI_OF(L).day} – ${isVP(p)?(p.tvgs||DON_VI_TVGS_MAC_DINH):p.ten}`,nguoiLap:r.nguoiLap,ma,coKy:!!ma};
 }
 
