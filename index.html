@@ -557,9 +557,10 @@ body.th-toi #sigPad #spTenIn{background:#fff;color:#0b0b10}
 <!-- ================= XEM TRƯỚC ================= -->
 <div id="preview" class="hidden">
   <div class="bar">
-    <button class="btn c" id="pvPrint">🖨 In / PDF</button>
-    <button class="btn p" id="pvWord">⬇ Word</button>
-    <button class="btn o" id="pvShare">📤 Gửi Zalo</button>
+    <button class="btn c" id="pvShare">📤 Gửi PDF</button>
+    <button class="btn p" id="pvPdf">📄 Tải PDF</button>
+    <button class="btn o" id="pvWord">⬇ Word</button>
+    <button class="btn o" id="pvPrint">🖨 In</button>
     <button class="btn o" id="pvClose">✕</button>
   </div>
   <div class="wrap"><div class="paper" id="paper"></div></div>
@@ -590,7 +591,7 @@ body.th-toi #sigPad #spTenIn{background:#fff;color:#0b0b10}
    ===================================================================== */
 
 /* ---------------------------- CẤU HÌNH ---------------------------- */
-const PHIEN_BAN = "2.11 (04/12/2026)";
+const PHIEN_BAN = "2.12 (04/12/2026)";
 /* Thống kê sử dụng: địa chỉ web app Apps Script gắn với Google Sheet thống kê.
    Để trống thì app không gửi gì. Có thể đặt sau bằng tệp cau-hinh.json cạnh index.html: {"thongKeUrl":"https://script.google.com/macros/s/…/exec"} */
 const THONG_KE_URL = "https://script.google.com/macros/s/AKfycbzDbqWyEW7C9R8UfKWUS7wbZL56pjXbvRGJ0OcHvfaFI6L7sD8qq1X9mDpUdp8mkMJgfw/exec";
@@ -1674,11 +1675,12 @@ function fitPaper(){const pp=$("#paper"),w=$("#preview .wrap").clientWidth-16;co
 async function openPreview(rec){
   if(!rec){ const ok=await saveBB(true); if(!ok) return; rec=bb; }
   if(rec.anh&&rec.anh.length>6) toast("Đang dựng bản in…",1200);
-  previewPrep=await prepareRecord(rec); const html=htmlOf(buildModel(previewPrep));
+  previewPrep=await prepareRecord(rec); const html=htmlOf(buildModel(previewPrep)); pvPdf=null; setTimeout(()=>{ if(previewPrep) taoSanPDF(previewPrep); },400);
   $("#paper").innerHTML=html; $("#printArea").innerHTML=html;
   $("#preview").classList.remove("hidden"); document.body.style.overflow="hidden"; requestAnimationFrame(fitPaper);
 }
 function closePreview(){$("#preview").classList.add("hidden");document.body.style.overflow="";}
+/* Gửi Word: Android không cho chia sẻ trực tiếp file .docx, nên Word chỉ tải về; gửi đi dùng PDF (guiPDF) */
 async function shareWord(prep){
   const f=await wordFile(prep);
   try{ const file=new File([f.blob],f.name,{type:f.blob.type});
@@ -1841,6 +1843,111 @@ function tkBatDau(){
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ tkMoApp(); tkGui(); } });
 }
 
+/* ---------------------------- TẠO FILE PDF NGAY TRÊN MÁY ----------------------------
+   Dùng để GỬI (Zalo, email…) và TẢI về một file PDF có chữ ký, không phải qua hộp thoại In.
+   Cách làm: dựng bản in vào một khung rộng đúng phần chữ của trang A4 (150 mm, lề 20/20/30/20),
+   chụp từng trang bằng html2canvas (tải lần đầu, sau đó dùng được khi mất sóng),
+   ngắt trang ở ranh giới đoạn, dòng bảng, ô ảnh, khối ký để không cắt ngang chữ;
+   ghép thành PDF A4 (ảnh JPEG mỗi trang).
+   Android chỉ cho gửi trực tiếp file PDF, ảnh… (không cho gửi .docx) nên nút Gửi dùng PDF. */
+const PDF_MM = 96/25.4;                       // px trên 1 mm (CSS 96 dpi)
+const PDF_LE = {tren:20, duoi:20, trai:30, phai:20};
+let _h2c=null, pvPdf=null;
+function tenFile(prep,duoi){ return safeName(`${prep.so} ${prep.veViec||""}`.trim())+"."+duoi; }
+/* Tạo sẵn PDF ngay khi mở xem trước, để bấm Gửi là mở bảng chia sẻ liền
+   (trình duyệt chỉ cho mở bảng chia sẻ trong vài giây sau khi bấm) */
+function taoSanPDF(prep){ pvPdf=pdfFile(prep); pvPdf.catch(()=>{ pvPdf=null; }); }
+function layPDF(prep){ return pvPdf||pdfFile(prep); }
+function napHtml2canvas(){
+  if(window.html2canvas) return Promise.resolve();
+  if(_h2c) return _h2c;
+  _h2c=new Promise((ok,loi)=>{ const s=document.createElement("script"); s.src="html2canvas.min.js"; s.onload=ok;
+    s.onerror=()=>{ _h2c=null; loi(new Error("Chưa tải được bộ tạo PDF – mở app khi có mạng một lần rồi thử lại.")); }; document.head.appendChild(s); });
+  return _h2c;
+}
+/* Các vị trí được phép ngắt trang (đáy của từng khối không nên cắt) và vị trí bắt buộc sang trang */
+function diemNgat(goc){
+  const top0=goc.getBoundingClientRect().top, ngat=new Set(), batBuoc=[];
+  const nguyenKhoi=el=>el.matches("tr,.sigwrap,table.sig,.ph,figure,img,.box,p,li,.kv,.inf tr,.ft,h3,.hd,.ttl")||!el.children.length;
+  const duyet=el=>{
+    for(const c of el.children){
+      const r=c.getBoundingClientRect(); if(!r.height) continue;
+      const cs=getComputedStyle(c); if(cs.breakBefore==="page"||cs.pageBreakBefore==="always") batBuoc.push(r.top-top0);
+      if(nguyenKhoi(c)) ngat.add(Math.round(r.bottom-top0)); else duyet(c);
+    }
+  };
+  duyet(goc);
+  return {ngat:[...ngat].sort((a,b)=>a-b), batBuoc:batBuoc.map(Math.round).sort((a,b)=>a-b)};
+}
+function chiaTrang(tong,cao,{ngat,batBuoc}){
+  const trang=[]; let y=0;
+  while(y<tong-2){
+    let het=y+cao;
+    const bb=batBuoc.find(b=>b>y+4&&b<het); if(bb!==undefined) het=bb;
+    else if(het<tong){ const ds=ngat.filter(n=>n>y+cao*0.35&&n<=het); if(ds.length) het=ds[ds.length-1]; }
+    het=Math.min(het,tong); trang.push([y,het]); y=het;
+  }
+  return trang.length?trang:[[0,tong]];
+}
+async function pdfFile(prep){
+  await napHtml2canvas();
+  const rong=Math.round((210-PDF_LE.trai-PDF_LE.phai)*PDF_MM), cao=Math.floor((297-PDF_LE.tren-PDF_LE.duoi)*PDF_MM);
+  const khung=document.createElement("div");
+  khung.style.cssText=`position:fixed;left:-${rong+200}px;top:0;width:${rong}px;background:#fff;color:#000;z-index:-1`;
+  khung.innerHTML=htmlOf(buildModel(prep)); document.body.appendChild(khung);
+  try{
+    await Promise.all([...khung.querySelectorAll("img")].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r;})));
+    if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+    const goc=khung.firstElementChild||khung, tong=Math.ceil(goc.getBoundingClientRect().height);
+    const trang=chiaTrang(tong,cao,diemNgat(goc)), anh=[];
+    const tl=Math.min(2.2,Math.max(1.6,window.devicePixelRatio||2));   // khoảng 160–210 dpi
+    for(const [a,b] of trang){
+      const cv=await html2canvas(goc,{scale:tl,backgroundColor:"#ffffff",logging:false,useCORS:true,y:a,height:b-a,width:rong,windowWidth:rong,scrollX:0,scrollY:0});
+      const d=cv.toDataURL("image/jpeg",0.86); anh.push({jpg:Uint8Array.from(atob(d.split(",")[1]),c=>c.charCodeAt(0)),w:cv.width,h:cv.height,cao:b-a});
+    }
+    const blob=ghepPDF(anh,rong);
+    return {name:tenFile(prep,"pdf"),blob};
+  } finally { khung.remove(); }
+}
+/* Ghép các ảnh trang thành file PDF A4 */
+function ghepPDF(trang,rongPx){
+  const enc=new TextEncoder(), phan=[], vt=[]; let len=0;
+  const ghi=x=>{ const b=typeof x==="string"?enc.encode(x):x; phan.push(b); len+=b.length; };
+  const doiTuong=(so,than)=>{ vt[so]=len; ghi(`${so} 0 obj\n`); than(); ghi("\nendobj\n"); };
+  const W=595.28, H=841.89, pt=72/96, n=trang.length;
+  ghi("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  const kids=trang.map((_,i)=>`${3+i*3} 0 R`).join(" ");
+  doiTuong(1,()=>ghi("<< /Type /Catalog /Pages 2 0 R >>"));
+  doiTuong(2,()=>ghi(`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`));
+  trang.forEach((t,i)=>{
+    const pg=3+i*3, im=pg+1, nd=pg+2;
+    const w=rongPx*pt, h=t.cao*pt, x=PDF_LE.trai*72/25.4, y=H-PDF_LE.tren*72/25.4-h;
+    doiTuong(pg,()=>ghi(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /I${i} ${im} 0 R >> >> /Contents ${nd} 0 R >>`));
+    doiTuong(im,()=>{ ghi(`<< /Type /XObject /Subtype /Image /Width ${t.w} /Height ${t.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${t.jpg.length} >>\nstream\n`); ghi(t.jpg); ghi("\nendstream"); });
+    const lenh=`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /I${i} Do Q`;
+    doiTuong(nd,()=>ghi(`<< /Length ${lenh.length} >>\nstream\n${lenh}\nendstream`));
+  });
+  const xref=len, tongDT=3+n*3;
+  ghi(`xref\n0 ${tongDT}\n0000000000 65535 f \n`+vt.slice(1).map(o=>String(o).padStart(10,"0")+" 00000 n \n").join(""));
+  ghi(`trailer\n<< /Size ${tongDT} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(phan,{type:"application/pdf"});
+}
+/* Gửi PDF qua bảng chia sẻ của máy (Zalo, email…); máy không hỗ trợ thì tải về */
+async function guiPDF(prep){
+  if(!pvPdf) toast("Đang tạo file PDF…",2500);
+  let f; try{ f=await layPDF(prep); }catch(e){ toast("Lỗi tạo PDF: "+(e.message||e),5000); tkGhi("Gửi PDF",String(e.message||e).slice(0,60),"lỗi",prep); return; }
+  try{ const file=new File([f.blob],f.name,{type:"application/pdf"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:prep.so}); tkGhi("Gửi PDF",prep.so||"","ok",prep); return; } }
+  catch(e){ if(e&&e.name==="AbortError") return; if(e&&e.name==="NotAllowedError"){ toast("PDF đã sẵn sàng – bấm 📤 Gửi PDF lần nữa.",3500); return; } }
+  download(f.name,f.blob); tkGhi("Tải PDF",prep.so||"","ok",prep);
+  toast("Máy không mở được bảng chia sẻ – đã tải PDF về, gửi qua Zalo từ thư mục Tải về.",4500);
+}
+async function taiPDF(prep){
+  if(!pvPdf) toast("Đang tạo file PDF…",2500);
+  try{ const f=await layPDF(prep); download(f.name,f.blob); toast("Đã tải "+f.name); tkGhi("Tải PDF",prep.so||"","ok",prep); }
+  catch(e){ toast("Lỗi tạo PDF: "+(e.message||e),5000); tkGhi("Tải PDF",String(e.message||e).slice(0,60),"lỗi",prep); }
+}
+
 /* ---------------------------- ĐIỀU HƯỚNG ---------------------------- */
 let currentTab="lap";
 function go(t){
@@ -1956,9 +2063,10 @@ function bind(){
   // Thanh hành động
   $("#btnSave").onclick=()=>saveBB(); $("#btnNew").onclick=()=>{ if(!isEmptyDraft()&&!bb.so&&!confirm("Phiếu đang soạn chưa lưu. Vẫn tạo mới?"))return; newBB(); };
   $("#btnPreview").onclick=()=>openPreview();
-  $("#pvClose").onclick=closePreview; $("#pvPrint").onclick=()=>{ tkGhi("In / lưu PDF",(previewPrep&&previewPrep.so)||"","ok",previewPrep); setTimeout(()=>window.print(),60); };
+  $("#pvClose").onclick=closePreview; $("#pvPrint").onclick=()=>{ tkGhi("In",(previewPrep&&previewPrep.so)||"","ok",previewPrep); setTimeout(()=>window.print(),60); };
   $("#pvWord").onclick=async e=>{await withBusy(e.currentTarget,async()=>{const f=await wordFile(previewPrep);download(f.name,f.blob);toast("Đã tải "+f.name);tkGhi("Tải Word",previewPrep.so||"","ok",previewPrep);});};
-  $("#pvShare").onclick=()=>{ tkGhi("Gửi Word qua Zalo",previewPrep.so||"","ok",previewPrep); shareWord(previewPrep); };
+  $("#pvShare").onclick=e=>withBusy(e.currentTarget,()=>guiPDF(previewPrep));
+  $("#pvPdf").onclick=e=>withBusy(e.currentTarget,()=>taiPDF(previewPrep));
   window.addEventListener("resize",()=>{if(!$("#preview").classList.contains("hidden"))fitPaper();});
   // Đã lưu
   $("#qSearch").oninput=renderRecords; $("#qDuAn").onchange=renderRecords; $("#qLoai").onchange=renderRecords;
