@@ -192,6 +192,11 @@ body.th-toi #sigPad #spTenIn{background:#fff;color:#0b0b10}
 .gd-sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.15)}
 .ky-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
 .ky-row .m{flex:1;min-width:0}.ky-row .vai{font-size:12.5px;color:var(--mute)}.ky-row .ten{font-weight:700}
+/* 3.1 – Thông báo từ Phòng Kỹ thuật */
+#tbBar:empty{display:none}#tbBar{margin:0 0 10px}
+.tb-it{display:flex;gap:8px;align-items:flex-start;background:#eaf6fb;border:var(--vw) solid #9fd3e6;border-left:5px solid var(--cyan);border-radius:10px;padding:9px 10px;margin-bottom:6px;font-size:14.5px;color:#0c0150}
+.tb-it.q{background:#fff6e0;border-color:#f1cf7a;border-left-color:#e3a008}.tb-it.k{background:#fdecec;border-color:#f3b0ad;border-left-color:#d93025}
+.tb-it .nd{flex:1;white-space:pre-wrap}.tb-it a{font-weight:700;color:#0c0150;white-space:nowrap}.tb-it .x{border:0;background:none;font-size:16px;color:#667;cursor:pointer;padding:0 2px}
 /* 3.0 – Công việc của tôi */
 #t-nk .row>.btn{flex:none}
 .nk-them{background:var(--soft);border:var(--vw) solid var(--vien);border-radius:12px;padding:10px 12px 8px;margin-top:10px}
@@ -283,6 +288,7 @@ body.th-toi .cols i.p,body.th-toi .legend i.p{background:#9aa5ff}
 </header>
 
 <main>
+<div id="tbBar"></div>
 <!-- ---------- TAB LẬP PHIẾU ---------- -->
 <section id="v-lap">
   <div id="noProject" class="card hidden">
@@ -665,7 +671,7 @@ body.th-toi .cols i.p,body.th-toi .legend i.p{background:#9aa5ff}
     <div style="font-size:14px">
       <div><b>Lập Biên bản Hiện trường</b> – phiên bản <span id="verTxt"></span></div>
       <div>Người xây dựng: <b>Hoàng Đức Vũ</b> – Phòng Kỹ thuật</div>
-      <div class="hint" style="margin-top:6px">App gửi thống kê sử dụng (ai dùng, lúc nào, loại phiếu, dự án, có dùng AI không) để Phòng Kỹ thuật cải tiến app. Không gửi nội dung phiếu, ảnh, chữ ký hay API key. Mã máy này: <b id="tkMaMay"></b></div>
+      <div class="hint" style="margin-top:6px">App thu thập dữ liệu sử dụng và phần chữ của phiếu đã lưu (chủ đề, nhà thầu, nội dung, ý kiến, tình trạng NCR, danh mục giao nhận) nhằm mục đích cải tiến nội bộ và phục vụ việc kiểm soát chất lượng từng dự án của Phòng Kỹ thuật. Không gửi ảnh, chữ ký hay API key. Mã máy này: <b id="tkMaMay"></b></div>
       <div class="hint" style="margin-top:6px">Khi phiếu viện dẫn văn bản pháp lý, tiêu chuẩn, hãy kiểm tra hiệu lực văn bản mới nhất bằng công cụ TEXO Legal Reviewer.</div>
     </div>
     <div class="btns" style="margin-top:10px"><button class="btn o s" id="btnLogout">Đăng xuất</button></div>
@@ -725,7 +731,7 @@ body.th-toi .cols i.p,body.th-toi .legend i.p{background:#9aa5ff}
    ===================================================================== */
 
 /* ---------------------------- CẤU HÌNH ---------------------------- */
-const PHIEN_BAN = "3.0.3 (04/12/2026)";
+const PHIEN_BAN = "3.1 (05/12/2026)";
 /* Thống kê sử dụng: địa chỉ web app Apps Script gắn với Google Sheet thống kê.
    Để trống thì app không gửi gì. Có thể đặt sau bằng tệp cau-hinh.json cạnh index.html: {"thongKeUrl":"https://script.google.com/macros/s/…/exec"} */
 const THONG_KE_URL = "https://script.google.com/macros/s/AKfycbzDbqWyEW7C9R8UfKWUS7wbZL56pjXbvRGJ0OcHvfaFI6L7sD8qq1X9mDpUdp8mkMJgfw/exec";
@@ -1348,6 +1354,7 @@ async function saveBB(silent){
   try{ await DB.put(JSON.parse(JSON.stringify(bb))); }catch(e){ toast("Lỗi lưu phiếu: "+e.message); return false; }
   saveDraft(); refreshProjectLists(); $("#fSoBB").textContent="Số: "+bb.so;
   if(!silent) toast("✅ Đã lưu "+LOAI_OF(bb.loai).day.toLowerCase()+" số "+bb.so,3000);
+  tkPhieu(bb);
   if(!silent||moi) tkGhi("Lưu phiếu",`${bb.so} · ${moi?"tạo mới":"cập nhật"} · ${(bb.anh||[]).length} ảnh`);
   return true;
 }
@@ -1984,7 +1991,8 @@ async function restoreAll(file){
 async function storageInfo(){ try{ if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();$("#storeInfo").textContent=`Đang dùng khoảng ${(e.usage/1048576).toFixed(1)} MB trên máy.`;} if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){} }
 /* ---------------------------- THỐNG KÊ SỬ DỤNG ----------------------------
    Ghi "ai – lúc nào – làm gì" rồi gửi về Google Sheet của người quản lý app (qua Apps Script).
-   KHÔNG gửi nội dung phiếu, ảnh, chữ ký, API key.
+   Từ 3.1: gửi thêm PHẦN CHỮ của phiếu đã lưu (chủ đề, nhà thầu, nội dung, ý kiến, NCR mở/đóng, danh mục giao nhận…)
+   để Phòng Kỹ thuật cải tiến nội bộ và kiểm soát chất lượng từng dự án. KHÔNG gửi ảnh, chữ ký, API key.
    Mỗi máy có một mã máy riêng (tạo ngẫu nhiên lần đầu mở app) nên đếm được cả khi
    nhiều người dùng chung một mật khẩu, hoặc một người dùng nhiều máy.
    Mất sóng: xếp hàng trên máy, có mạng gửi bù. Mỗi sự kiện có mã riêng, Sheet tự bỏ bản gửi trùng.
@@ -2019,13 +2027,16 @@ function tkGhi(thaoTac,chiTiet="",ketQua="ok",r){
 }
 async function tkGui(){
   const url=tkUrl(); if(!url||TK.dang||!navigator.onLine) return;
-  const q=store.get(TK.q,[]); if(!q.length) return;
+  const q=store.get(TK.q,[]); if(!q.length&&!Object.keys(store.get(TKP.q,{})).length) return;
   TK.dang=true; const lo=q.slice(0,200);
   try{
     const may=await dongMay(); lo.forEach(e=>e.dong=may);
     // gửi dạng text/plain để không phát sinh yêu cầu CORS kiểm tra trước (Apps Script không trả lời được)
-    const r=await fetch(url,{method:"POST",body:JSON.stringify({khoa:THONG_KE_KHOA,su_kien:lo})});
-    const j=await r.json(); if(j&&j.ok){ const da=new Set(lo.map(e=>e.id)); store.set(TK.q,store.get(TK.q,[]).filter(e=>!da.has(e.id))); }
+    const ph=Object.values(store.get(TKP.q,{})).slice(0,40);
+    const r=await fetch(url,{method:"POST",body:JSON.stringify({khoa:THONG_KE_KHOA,su_kien:lo,phieu:ph})});
+    const j=await r.json(); if(j&&j.ok){ const da=new Set(lo.map(e=>e.id)); store.set(TK.q,store.get(TK.q,[]).filter(e=>!da.has(e.id)));
+      // chỉ bỏ khỏi hàng khi Sheet xác nhận đã nhận phiếu (mã Apps Script cũ không trả phieu_nhan thì giữ lại, gửi sau)
+      if(j.phieu_nhan!==undefined){ const q2=store.get(TKP.q,{}); ph.forEach(p=>{ if(q2[p.khoa]&&q2[p.khoa].capNhat===p.capNhat) delete q2[p.khoa]; }); store.set(TKP.q,q2); } }
   }catch(e){ /* mất sóng hoặc chưa đọc được trả lời: giữ hàng, lần sau gửi lại (Sheet tự bỏ bản trùng) */ }
   finally{ TK.dang=false; }
   if(store.get(TK.q,[]).length && store.get(TK.q,[]).length<q.length) setTimeout(tkGui,1500);
@@ -2040,9 +2051,72 @@ function tkMoApp(){
   const t=Date.now(), last=store.get("tkMo",0); if(t-last<2*3600e3) return; store.set("tkMo",t); tkGhi("Mở app");
 }
 function tkBatDau(){
-  napCauHinh().then(()=>{ tkMoApp(); tkGui(); });
+  napCauHinh().then(()=>{ tkMoApp(); tkGui(); tbBatDau(); });
   window.addEventListener("online",()=>tkGui());
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ tkMoApp(); tkGui(); } });
+}
+
+/* ---------------------------- PHẦN CHỮ CỦA PHIẾU (3.1) ----------------------------
+   Mỗi lần lưu, ký, đóng NCR hay xóa phiếu: xếp bản mới nhất của phiếu vào hàng (mỗi phiếu một bản, theo mã phiếu),
+   gửi cùng lượt với thống kê. Sheet ghi đè theo mã phiếu nên không sinh dòng trùng. Không có ảnh, chữ ký. */
+const TKP = {q:"tkPhieu"};
+const LOAI_NGAN = {BBHT:"Biên bản hiện trường",BCA:"Báo cáo ảnh",NCR:"NCR",GN:"Giao nhận hồ sơ"};
+function goiPhieu(r0,trangThai){
+  const r=normRec(r0), p=normProject(projects().find(x=>x.id===r.projectId)||{}), sl=kySlots(r), da=sl.filter(s=>sigValid(r,s.k)).length;
+  const ben=k=>{ const b=BEN.find(x=>x.k===k)||{ten:k}; return k==="KHAC"&&r.yk.KHAC.donVi?r.yk.KHAC.donVi:k==="TVGS"?roleOf(p).ten:b.ten; };
+  const yk=(r.loai==="BBHT"||r.loai==="NCR")?["NT","TVGS","CDT","KHAC"].map(k=>{ const y=r.yk[k]; return (y.yk||"").trim()?`${ben(k)}${y.ky?" ("+y.ky+")":""}: ${y.yk.trim()}`:""; }).filter(Boolean).join("\n"):"";
+  let nd=r.noiDung||"";
+  if(r.loai==="NCR") nd=[nd,r.x.canCu&&("Căn cứ: "+r.x.canCu),r.x.yeuCau&&("Yêu cầu khắc phục: "+r.x.yeuCau)].filter(Boolean).join("\n");
+  if(r.loai==="BCA") nd=[nd,...r.anh.map((a,i)=>a.cap&&`Ảnh ${i+1}: ${a.cap}`)].filter(Boolean).join("\n");
+  if(r.loai==="RF") nd=[nd,r.x.kemTheo&&("Kèm theo: "+r.x.kemTheo)].filter(Boolean).join("\n");
+  const h=GN_HUONG.find(x=>x.k===r.x.huong);
+  const laTexo=t=>/texo/i.test(t||"");
+  const doiTac = r.nhaThau || (r.loai==="GN" ? [r.x.dvGiao,r.x.dvNhan].filter(t=>t&&!laTexo(t)).join(" / ") : r.loai==="RF" ? r.x.guiToi : "");
+  return { khoa:r.id, so:r.so, loai:r.loai==="RF"?(r.x.rf||"RFI"):LOAI_NGAN[r.loai]||r.loai, ngay:r.ngay, gio:r.gio,
+    duAn:p.vanPhong?"Văn phòng TEXO":(p.ten||""), nguoi:r.nguoiLap, dv:donViCuaToi()||"", doiTac, viTri:r.viTri,
+    chuDe:noiDungCua(r), veViec:r.veViec, noiDung:nd, yKien:yk, mucDo:r.loai==="NCR"?r.x.mucDo:"",
+    han:r.loai==="RF"?(r.x.hanTL||""):(r.thoiHan||""),
+    tinhTrang:r.loai==="NCR"?(r.x.ketQua?"Đã đóng":"Đang mở"):"",
+    ketQua:r.loai==="NCR"?[r.x.ketQua,r.x.ngayKP&&("Ngày khắc phục: "+viDate(r.x.ngayKP))].filter(Boolean).join("\n"):"",
+    danhMuc:r.loai==="GN"?(r.x.rows||[]).filter(x=>x.ten).map(x=>`${x.ten} (${x.sl} ${x.goc?"gốc":"sao"})`).join("\n"):"",
+    gn:r.loai==="GN"?(r.x.rows||[]).filter(x=>x.ten).map(x=>[x.ten,+x.sl||1,x.goc?"Gốc":"Sao"]):[],
+    huong:r.loai==="GN"?(h?h.ten:r.x.huong):"", dvGiao:r.loai==="GN"?r.x.dvGiao:"", dvNhan:r.loai==="GN"?r.x.dvNhan:"",
+    guiToi:r.loai==="RF"?r.x.guiToi:"", soAnh:(r.anh||[]).length+((r.x.anhSau||[]).length), ky:sl.length?`${da}/${sl.length}`:"",
+    trangThai:trangThai||"Hiện hành", capNhat:new Date().toISOString(), may:maMay(), ver:PHIEN_BAN.split(" ")[0] };
+}
+function tkPhieu(r,trangThai){
+  try{ if(!r||!r.so) return; const q=store.get(TKP.q,{}); const g=goiPhieu(r,trangThai); q[g.khoa]=g; store.set(TKP.q,q);
+    clearTimeout(TK.hen); TK.hen=setTimeout(tkGui,2500); }catch(e){}
+}
+
+/* ---------------------------- THÔNG BÁO TỪ PHÒNG KỸ THUẬT (3.1) ----------------------------
+   Phòng KT ghi thông báo vào tab Thong_bao của Google Sheet; app lấy về khi mở (và khi quay lại app sau 5 phút),
+   lọc theo đơn vị / dự án của người dùng, hiện dải thông báo trên cùng. Ghi "Xem thông báo", "Mở thông báo" để biết ai đã đọc. */
+const TB = {lan:0};
+async function tbTai(){
+  const url=tkUrl(); if(!url||!navigator.onLine||Date.now()-TB.lan<5*60e3) { tbHien(); return; } TB.lan=Date.now();
+  try{ const r=await fetch(url+(url.includes("?")?"&":"?")+"tb=1",{cache:"no-store"}); const j=await r.json(); if(j&&j.ok&&Array.isArray(j.tb)) store.set("thongBao",j.tb); }catch(e){}
+  tbHien();
+}
+function tbCuaToi(){
+  const dv=nkey(donViCuaToi()||""), da=projects().map(p=>nkey(p.ten||""));
+  return store.get("thongBao",[]).filter(t=>{ const d=String(t.dt||"").split(/[,;]/).map(x=>nkey(x)).filter(Boolean);
+    return !d.length||d.includes(nkey("Tất cả"))||(dv&&d.includes(dv))||d.some(x=>da.includes(x)); });
+}
+function tbHien(){
+  const el=$("#tbBar"); if(!el) return; const dong=new Set(store.get("tbDaDong",[])), xem=new Set(store.get("tbDaXem",[]));
+  const ds=tbCuaToi().filter(t=>!dong.has(t.id));
+  el.innerHTML=ds.map(t=>`<div class="tb-it ${t.muc==="Khẩn"?"k":t.muc==="Quan trọng"?"q":""}"><span class="ic">${t.muc==="Khẩn"?"🔴":t.muc==="Quan trọng"?"⚠️":"📢"}</span>
+    <div class="nd">${esc(t.nd)}${t.link?` <a href="${esc(t.link)}" target="_blank" rel="noopener" data-tbmo="${esc(t.id)}">Xem chi tiết ›</a>`:""}</div>
+    <button type="button" class="x" data-tbdong="${esc(t.id)}" aria-label="Đóng">✕</button></div>`).join("");
+  ds.forEach(t=>{ if(!xem.has(t.id)){ xem.add(t.id); tkGhi("Xem thông báo",t.id,"ok",null); } }); store.set("tbDaXem",[...xem].slice(-200));
+}
+function tbBatDau(){
+  const el=$("#tbBar"); if(!el) return;
+  el.addEventListener("click",e=>{ const a=e.target.closest("[data-tbmo]"); if(a){ tkGhi("Mở thông báo",a.dataset.tbmo,"ok",null); return; }
+    const x=e.target.closest("[data-tbdong]"); if(x){ store.set("tbDaDong",[...store.get("tbDaDong",[]),x.dataset.tbdong].slice(-200)); tbHien(); } });
+  tbHien(); setTimeout(tbTai,1200);
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") tbTai(); });
 }
 
 /* ---------------------------- TẠO FILE PDF NGAY TRÊN MÁY ----------------------------
@@ -2669,7 +2743,7 @@ function bind(){
     if(b.dataset.open){const r=await DB.get(b.dataset.open);await load(r,false);toast("Đã mở "+r.so+" – sửa xong bấm Lưu.",3000); if(bb.loai==="NCR"&&!bb.x.ketQua) $("#ncrKP").open=true;}
     if(b.dataset.copy){const r=await DB.get(b.dataset.copy);await load(r,true);toast("Đã sao chép thành phiếu mới (chưa có ảnh, số mới khi lưu).",3500);}
     if(b.dataset.print){const r=await DB.get(b.dataset.print);openPreview(normRec(r));}
-    if(b.dataset.del){if(confirm("Xóa hẳn phiếu này khỏi máy? Không khôi phục được (trừ khi có file sao lưu).")){await DB.del(b.dataset.del);renderRecords();toast("Đã xóa.");}}
+    if(b.dataset.del){if(confirm("Xóa hẳn phiếu này khỏi máy? Không khôi phục được (trừ khi có file sao lưu).")){const rx=await DB.get(b.dataset.del); if(rx) tkPhieu(rx,"Đã xóa"); await DB.del(b.dataset.del);renderRecords();toast("Đã xóa.");}}
   };
   // Dự án
   $("#btnPjNew").onclick=()=>editProject(null); $("#btnPjCancel").onclick=()=>{$("#pjEdit").classList.add("hidden"); if(editReturn){editReturn=false; go("lap");}}; $("#btnPjSave").onclick=saveProjectUI;
