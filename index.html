@@ -739,7 +739,7 @@ body.th-toi .cols i.p,body.th-toi .legend i.p{background:#9aa5ff}
    ===================================================================== */
 
 /* ---------------------------- CẤU HÌNH ---------------------------- */
-const PHIEN_BAN = "3.1.2 (05/12/2026)";
+const PHIEN_BAN = "3.1.3 (07/12/2026)";
 /* Thống kê sử dụng: địa chỉ web app Apps Script gắn với Google Sheet thống kê.
    Để trống thì app không gửi gì. Có thể đặt sau bằng tệp cau-hinh.json cạnh index.html: {"thongKeUrl":"https://script.google.com/macros/s/…/exec"} */
 const THONG_KE_URL = "https://script.google.com/macros/s/AKfycbzDbqWyEW7C9R8UfKWUS7wbZL56pjXbvRGJ0OcHvfaFI6L7sD8qq1X9mDpUdp8mkMJgfw/exec";
@@ -1692,7 +1692,7 @@ function hintFor(st,msg){
   if(st===0) return "Không kết nối được (mất mạng hoặc nhà cung cấp chặn gọi từ trình duyệt).";
   return msg||"Lỗi không xác định.";
 }
-async function http(url,opt){let r;const ac=new AbortController(),hen=setTimeout(()=>ac.abort(),AI_CHO_TOI_DA*1000);
+async function http(url,opt,giay){let r;const ac=new AbortController(),hen=setTimeout(()=>ac.abort(),(giay||AI_CHO_TOI_DA)*1000);
   try{r=await fetch(url,{...opt,signal:ac.signal});}catch(e){clearTimeout(hen);const er=new Error(e.name==="AbortError"?`AI không trả lời sau ${AI_CHO_TOI_DA} giây. Mạng tới máy chủ AI đang chậm hoặc key đang bị Google xếp hàng – thử lại, hoặc dùng model flash-lite.`:hintFor(0));er.st=0;throw er;}
   clearTimeout(hen);
   const t=await r.text(); let j=null; try{j=JSON.parse(t);}catch(e){}
@@ -1701,8 +1701,15 @@ async function http(url,opt){let r;const ac=new AbortController(),hen=setTimeout
 function baseOf(c){ if(c.provider==="openai") return "https://api.openai.com/v1"; if(c.provider==="vpdt"){ if(!VPDT_AI_BASE) throw new Error("Cổng AI của VPĐT chưa mở. Tạm thời chọn Google Gemini."); return VPDT_AI_BASE.replace(/\/+$/,""); } const b=(c.base||"").trim().replace(/\/+$/,""); if(!b) throw new Error("Chưa nhập Base URL cho nhà cung cấp tương thích OpenAI."); return b; }
 /* Model Gemini không gọi được bằng generateContent (chỉ chạy qua API khác) hoặc không hợp việc soạn văn bản */
 const GEMINI_LOAI_TRU=/omni|embedding|image|imagen|veo|tts|audio|live|gemma|learnlm|robotics|computer-use|aqa|nano|native/i;
+/* 3.1.3: ưu tiên flash-lite – chỉnh câu không cần model lớn; thống kê 12/2026: flash-lite trả lời 1–3 giây,
+   flash 16 giây trung bình và gần một nửa số lần bị lỗi quá tải / quá 60 giây ở gói miễn phí */
 function geminiRank(n){ const flash=/flash/.test(n), lite=/lite/.test(n), pre=/preview|exp/.test(n);
-  return (pre?10:0) + (flash&&!lite?0 : flash?1 : 3) + (/latest/.test(n)?0.5:0); }
+  return (pre?10:0) + (lite?0 : flash?1 : 3) + (/latest/.test(n)?0.5:0); }
+/* Lỗi tạm thời của model (quá tải, xếp hàng, hết lượt riêng model, quá thời gian chờ) → thử model dự phòng */
+function laQuaTai(e){ return e.st===503||e.st===429||e.st===500||(e.st===0&&/không trả lời sau/.test(e.message))||/high demand|overloaded|UNAVAILABLE|RESOURCE_EXHAUSTED/i.test(e.message); }
+function modelDuPhong(hienTai){ const ds=(store.get("ai",{}).models||[]).filter(m=>m!==hienTai&&!store.get("aiBad",[]).includes(m));
+  return ds.find(m=>/lite/.test(m)&&!/preview|exp/.test(m))||ds.find(m=>/lite/.test(m))||ds.find(m=>/flash/.test(m)&&m!==hienTai)||""; }
+let AI_MODEL_DA_DUNG="";
 function isWrongApi(e){ return (e.st===400||e.st===404) && /Interactions API|not supported for generateContent|not found for API version|is not supported|only supports/i.test(e.message); }
 async function listModels(c){
   if(c.provider==="gemini"){const j=await http("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{headers:{"x-goog-api-key":c.key}});
@@ -1720,7 +1727,7 @@ function geminiNghi(m){ m=String(m||"").toLowerCase();
   if(/2\.5-flash/.test(m)) return {thinkingBudget:0};
   if(/2\.5-pro/.test(m)) return {thinkingBudget:128};
   return null; }
-const AI_CHO_TOI_DA = 60;   // giây – quá thời gian này thì dừng và báo, không treo nút
+const AI_CHO_TOI_DA = 45;   // giây – quá thời gian này thì dừng (rồi thử model dự phòng), không treo nút
 async function geminiOnce(system,user,c,boNghi){
     const gc={temperature:0.3,maxOutputTokens:8192,responseMimeType:"application/json"}, ng=!boNghi&&geminiNghi(c.model); if(ng) gc.thinkingConfig=ng;
     let j; try{ j=await http(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":c.key},
@@ -1737,14 +1744,29 @@ function geminiText(j){
 async function callAI(system,user,c){
   const cfg=c||aiCfg(); const noi=system===AI_SYSTEM?"Soạn nội dung":system===AI_CAP?"Báo cáo ảnh":system===AI_GN?"Giao nhận":system===AI_YK?"Ý kiến các bên":/kiểm tra kết nối/i.test(user)?"Thử kết nối":/RFI|RFA/.test(system)?"Soạn RFI/RFA":system===AI_NK?"Nhật ký":system===AI_BC?"Báo cáo":"Khác";
   const t0=Date.now();
-  try{ const t=await callAI0(system,user,c); tkGhi("AI soạn",`${noi} · ${cfg.provider} ${aiCfg().model||cfg.model||""} · ${((Date.now()-t0)/1000).toFixed(1)} s`,"ok"); return t; }
-  catch(e){ tkGhi("AI soạn",`${noi} · ${cfg.provider} ${cfg.model||""} · ${String(e.message||e).slice(0,60)}`,"lỗi"); throw e; }
+  AI_MODEL_DA_DUNG="";
+  try{ const t=await callAI0(system,user,c); tkGhi("AI soạn",`${noi} · ${cfg.provider} ${AI_MODEL_DA_DUNG||aiCfg().model||cfg.model||""} · ${((Date.now()-t0)/1000).toFixed(1)} s`,"ok"); return t; }
+  catch(e){ tkGhi("AI soạn",`${noi} · ${cfg.provider} ${AI_MODEL_DA_DUNG||cfg.model||""} · ${String(e.message||e).slice(0,60)}`,e.chuaCai?"chưa cài":"lỗi"); throw e; }
 }
 async function callAI0(system,user,c){
-  c=c||aiCfg(); if(!c.key) throw new Error("Chưa có API key – vào ⚙️ Cài đặt."); if(!c.model) throw new Error("Chưa chọn model – vào ⚙️ Cài đặt, bấm 'Lấy danh sách model'.");
+  c=c||aiCfg(); const chuaCai=t=>{ const e=new Error(t); e.chuaCai=true; return e; };
+  if(!c.key) throw chuaCai("Chưa có API key – vào ⚙️ Cài đặt.");
+  if(!c.model){   // có key mà chưa chọn model: tự lấy danh sách, chọn model nhanh nhất rồi lưu
+    let ds=[]; try{ ds=await listModels(c); }catch(_){ }
+    if(!ds.length) throw chuaCai("Chưa chọn model – vào ⚙️ Cài đặt, bấm 'Lấy danh sách model'.");
+    const s=store.get("ai",{}); s.models=ds; s.model=ds[0]; store.set("ai",s); c={...c,model:ds[0]}; try{ updateAIState(); }catch(_){}
+  }
+  AI_MODEL_DA_DUNG=c.model;
   if(c.provider==="gemini"){
     try{ return await geminiOnce(system,user,c); }
     catch(e){
+      if(laQuaTai(e)){ let m=modelDuPhong(c.model);
+        if(!m){ try{ const ds=await listModels(c); const s=store.get("ai",{}); s.models=ds; store.set("ai",s); m=modelDuPhong(c.model); }catch(_){ } }
+        if(!m) throw e;
+        toast(`Model ${c.model} đang quá tải – em thử ${m}…`,3500);
+        try{ const t=await geminiOnce(system,user,{...c,model:m}); AI_MODEL_DA_DUNG=m;
+          toast(`Đã dùng tạm ${m}. Muốn luôn nhanh: vào ⚙️ Cài đặt chọn ${m}.`,5000); return t; }
+        catch(e2){ AI_MODEL_DA_DUNG=m; throw e2; } }
       if(!isWrongApi(e)) throw e;
       const bad=uniqPush(store.get("aiBad",[]),c.model,50); store.set("aiBad",bad);
       let list=(store.get("ai",{}).models||[]).filter(m=>!bad.includes(m)&&!GEMINI_LOAI_TRU.test(m));
