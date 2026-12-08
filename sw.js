@@ -1,6 +1,6 @@
 /* Lập Biên bản Hiện trường – lưu đệm để mở được khi mất sóng.
    Mỗi lần cập nhật index.html, tăng PHIEN_BAN để máy người dùng tải bản mới. */
-const PHIEN_BAN = "bbht-3.1.3";
+const PHIEN_BAN = "bbht-3.1.4";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 const PHU = ["html2canvas.min.js"];   // bộ tạo PDF: thiếu file này cũng không được làm hỏng việc cài bản mới
 self.addEventListener("install", e => { e.waitUntil(caches.open(PHIEN_BAN).then(c => c.addAll(FILES).then(() => Promise.all(PHU.map(f => c.add(f).catch(() => 0)))))); self.skipWaiting(); });

@@ -606,9 +606,13 @@ body.th-toi .cols i.p,body.th-toi .legend i.p{background:#9aa5ff}
   </div>
   <div class="card hidden" id="pjEdit">
     <h2 id="pjEditTitle">Hồ sơ dự án</h2>
-    <label class="f">Tên dự án *</label><input id="pTen" placeholder="VD: Nhà ở xã hội Thanh Trì">
-    <label class="f">Địa điểm</label><input id="pDiaDiem" placeholder="VD: Xã Thanh Trì, Hà Nội">
-    <label class="f">Chủ đầu tư</label><input id="pCdt" placeholder="Tên Chủ đầu tư">
+    <div class="hint hidden" id="pVpNote">Mục mặc định của Công ty: tên, địa chỉ, điện thoại, email cố định, không sửa được. Anh em sửa được vai trò, đối tác và danh sách cán bộ.</div>
+    <label class="f">Tên ngắn dự án * <span style="font-weight:400" id="pTenDem"></span></label><input id="pTen" maxlength="30" placeholder="VD: NOXH Thanh Trì">
+    <div class="hint">Tối đa 30 ký tự: in đậm một dòng ở đầu trang và in lên ảnh.</div>
+    <label class="f">Tên đầy đủ <span style="font-weight:400">(không bắt buộc)</span></label><textarea id="pTenDayDu" rows="2" placeholder="VD: Dự án Nhà ở xã hội tại xã Thanh Trì, thành phố Hà Nội"></textarea>
+    <label class="f" id="lblDiaDiem">Địa điểm</label><input id="pDiaDiem" placeholder="VD: Xã Thanh Trì, Hà Nội">
+    <div id="pVpLienHe" class="hint hidden"></div>
+    <div id="pCdtBox"><label class="f">Chủ đầu tư</label><input id="pCdt" placeholder="Tên Chủ đầu tư"></div>
     <label class="f">Đơn vị tư vấn</label><input id="pTvgs">
     <label class="f">Vai trò của TEXO trong dự án</label><select id="pVaiTro"></select>
     <div class="hint">Quyết định chức danh ký trên phiếu, VD "Đại diện Tư vấn giám sát" hay "Đại diện Tư vấn quản lý dự án".</div>
@@ -739,7 +743,7 @@ body.th-toi .cols i.p,body.th-toi .legend i.p{background:#9aa5ff}
    ===================================================================== */
 
 /* ---------------------------- CẤU HÌNH ---------------------------- */
-const PHIEN_BAN = "3.1.3 (07/12/2026)";
+const PHIEN_BAN = "3.1.4 (08/12/2026)";
 /* Thống kê sử dụng: địa chỉ web app Apps Script gắn với Google Sheet thống kê.
    Để trống thì app không gửi gì. Có thể đặt sau bằng tệp cau-hinh.json cạnh index.html: {"thongKeUrl":"https://script.google.com/macros/s/…/exec"} */
 const THONG_KE_URL = "https://script.google.com/macros/s/AKfycbzDbqWyEW7C9R8UfKWUS7wbZL56pjXbvRGJ0OcHvfaFI6L7sD8qq1X9mDpUdp8mkMJgfw/exec";
@@ -875,7 +879,8 @@ const VAI_TRO_TEXO = [
   {k:"QLDA",     ten:"Tư vấn quản lý dự án",             tat:"Tư vấn QLDA"},
   {k:"QLDA_TVGS",ten:"Tư vấn quản lý dự án và giám sát", tat:"Tư vấn"},
   {k:"TT",       ten:"Tư vấn thẩm tra",                  tat:"Tư vấn thẩm tra"},
-  {k:"TV",       ten:"Tư vấn",                           tat:"Tư vấn"}
+  {k:"KD",       ten:"Kiểm định xây dựng",               tat:"Đơn vị kiểm định"},
+  {k:"TV",       ten:"Tư vấn khác",                      tat:"Tư vấn"}
 ];
 const HAN = ["Ngay trong ngày","Trong 24 giờ","Trong 03 ngày","Trong 07 ngày"];
 
@@ -891,7 +896,12 @@ const GN_HUONG = [
   {k:"TVGS-NT", ten:"TVGS → Nhà thầu",  giao:"Tư vấn giám sát", nhan:"Nhà thầu"}
 ];
 /* Văn phòng: mục có sẵn, không cần tạo dự án; chỉ dùng các loại phiếu dưới */
-const VAN_PHONG = {id:"vp", ten:"Văn phòng TEXO (không theo dự án)", loai:["GN","BCA"]};
+/* Mục Văn phòng (dự án mặc định, không theo dự án): tên ngắn và thông tin công ty CỐ ĐỊNH, người dùng không sửa được.
+   Tên ngắn đúng theo tên viết tắt trên Giấy chứng nhận đăng ký doanh nghiệp – đổi ở đây nếu khác. */
+const VAN_PHONG = {id:"vp", ten:"TEXO., JSC", tenDayDu:DON_VI_TVGS_MAC_DINH,
+  diaChi:"Tầng 6, tòa nhà Lạc Hồng, Ngõ 27 Lê Văn Lương, Hà Nội", dt:"024 3574 2183", email:"texo@texo.com.vn", loai:["GN","BCA"]};
+/* Tên ngắn dự án in đậm một dòng ở đầu trang và in lên ảnh: tối đa 30 ký tự; tên đầy đủ để ô riêng */
+const TEN_NGAN_MAX = 30;
 const VP_HUONG = [
   {k:"TEXO-DT", ten:"TEXO giao đi",  giao:"TEXO",    nhan:"Đối tác"},
   {k:"DT-TEXO", ten:"TEXO nhận về",  giao:"Đối tác", nhan:"TEXO"}
@@ -974,10 +984,17 @@ function isAuthed(){ if(store.get("auth","")===MAT_KHAU_SHA256) return true; try
 function projects(){return store.get("projects",[]);}
 function saveProjects(a){store.set("projects",a);}
 function curProject(){const id=$("#fDuAn").value;return projects().find(p=>p.id===id);}
-function blankProject(){return{id:uid(),ten:"",diaDiem:"",cdt:"",tvgs:DON_VI_TVGS_MAC_DINH,vaiTro:"TVGS",nhaThau:[],nguoi:{NT:[],TVGS:[],CDT:[],KHAC:[]},viTri:[],veViec:[],pairs:{},khacDonVi:[],taiLieu:[],canCu:[]};}
+function blankProject(){return{id:uid(),ten:"",tenDayDu:"",diaDiem:"",cdt:"",tvgs:DON_VI_TVGS_MAC_DINH,vaiTro:"TVGS",nhaThau:[],nguoi:{NT:[],TVGS:[],CDT:[],KHAC:[]},viTri:[],veViec:[],pairs:{},khacDonVi:[],taiLieu:[],canCu:[]};}
 function normProject(p){const b=blankProject();p={...b,...p};p.nguoi={...b.nguoi,...(p.nguoi||{})};
   ["nhaThau","viTri","veViec","taiLieu","canCu","khacDonVi","donVi"].forEach(k=>p[k]=uniqList(p[k])); Object.keys(p.nguoi).forEach(k=>p.nguoi[k]=uniqList(p.nguoi[k]));
-  const pr={}; Object.entries(p.pairs||{}).forEach(([k,v])=>{const nk=nkey(k); if(nk&&!pr[nk]) pr[nk]=v;}); p.pairs=pr; return p;}
+  const pr={}; Object.entries(p.pairs||{}).forEach(([k,v])=>{const nk=nkey(k); if(nk&&!pr[nk]) pr[nk]=v;}); p.pairs=pr;
+  /* 3.1.4: mục Văn phòng luôn mang thông tin công ty cố định; dự án cũ tên dài: tên cũ thành tên đầy đủ */
+  if(p.vanPhong){ Object.assign(p,{ten:VAN_PHONG.ten,tenDayDu:VAN_PHONG.tenDayDu,tvgs:VAN_PHONG.tenDayDu,diaDiem:VAN_PHONG.diaChi,diaChi:VAN_PHONG.diaChi,dt:VAN_PHONG.dt,email:VAN_PHONG.email,cdt:""}); }
+  else if(!p.tenDayDu && String(p.ten||"").length>TEN_NGAN_MAX) p.tenDayDu=p.ten;
+  return p;}
+const tenDai = p => String((p&&p.ten)||"").length>TEN_NGAN_MAX;
+const tenAnh = p => { const t=String((p&&p.ten)||""); return t.length>TEN_NGAN_MAX ? t.slice(0,TEN_NGAN_MAX-1).trimEnd()+"…" : t; };
+const tenChon = p => p.vanPhong ? p.ten+" (Văn phòng)" : p.ten;
 /* Chuẩn hóa ô vừa gõ xong: chống trùng với danh sách đã lưu, viết hoa tên người, mở viết tắt tên đơn vị */
 function tidyField(e){
   const el=e.target; if(!el||!("value" in el)||["file","date","time","number","checkbox","password"].includes(el.type)||el.readOnly) return;
@@ -1098,13 +1115,13 @@ function applyType(){
 }
 function renderProjectSelect(){
   const ps=[...projects().filter(p=>!p.vanPhong),...projects().filter(p=>p.vanPhong)]; const sel=$("#fDuAn");   // Văn phòng luôn ở cuối
-  sel.innerHTML=ps.map(p=>`<option value="${p.id}">${esc(p.ten)}</option>`).join("");
+  sel.innerHTML=ps.map(p=>`<option value="${p.id}">${esc(tenChon(p))}</option>`).join("");
   if(bb&&ps.find(p=>p.id===bb.projectId)) sel.value=bb.projectId; else if(ps[0]){sel.value=ps[0].id; if(bb) bb.projectId=ps[0].id;}
   const coDA=ps.some(p=>!p.vanPhong);
   $("#noProject").classList.toggle("hidden",coDA);   // chưa có dự án thật: vẫn mời tạo, nhưng mục Văn phòng dùng được ngay
   $("#formWrap").classList.toggle("hidden",ps.length===0);
   $("#actionbar").classList.toggle("hidden",ps.length===0 || currentTab!=="lap");
-  $("#qDuAn").innerHTML=`<option value="">Tất cả dự án</option>`+ps.map(p=>`<option value="${p.id}">${esc(p.ten)}</option>`).join("");
+  $("#qDuAn").innerHTML=`<option value="">Tất cả dự án</option>`+ps.map(p=>`<option value="${p.id}">${esc(tenChon(p))}</option>`).join("");
   refreshProjectLists(); updateHeader(); applyVP();
 }
 function updateHeader(){const p=curProject();$("#hdSub").textContent=p?(p.ten+(p.diaDiem?" · "+p.diaDiem:"")):"Chưa chọn dự án";}
@@ -1328,7 +1345,7 @@ async function prepareRecord(r){
   if(!r.nguoiLap&&!r.so) r.nguoiLap=store.get("settings",{}).nguoiLap||store.get("hoSo",{}).hoTen||"";
   const kyOk={}; Object.keys(r.ky||{}).forEach(k=>{ const g=sigValid(r,k); if(g) kyOk[k]=g; }); const ma=maXacThuc(r); r._ky=kyOk; r._ma=ma;
   if(r.loai==="BCA"&&r.x.stamp){ const p=projects().find(x=>x.id===r.projectId)||{};
-    for(const a of r.anh){ const txt=[a.t?fmtT(a.t):"",p.ten||""].filter(Boolean).join(" · "); if(txt) a.src=await stampPhoto(a,txt); } }
+    for(const a of r.anh){ const txt=[a.t?fmtT(a.t):"",tenAnh(p)].filter(Boolean).join(" · "); if(txt) a.src=await stampPhoto(a,txt); } }
   return r;
 }
 
@@ -1518,6 +1535,9 @@ function zipStore(files){ // files: [{name, data:Uint8Array}]
 const b64bytes=b=>{const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;};
 const imgSize=src=>new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth||4,i.naturalHeight||3]);i.onerror=()=>r([4,3]);i.src=src;});
 const X=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* Dòng địa chỉ – ĐT – email dưới tên Công ty ở đầu trang mục Văn phòng */
+function lienHeVP(p){ p=p||{}; const dt=p.dt||VAN_PHONG.dt, em=p.email||VAN_PHONG.email;
+  return [p.diaChi||VAN_PHONG.diaChi, [dt&&"ĐT: "+dt, em&&"Email: "+em].filter(Boolean).join(" · ")].filter(Boolean); }   // 2 dòng: địa chỉ / ĐT · Email
 /* ---------------------------- MÔ HÌNH BẢN IN (dùng chung cho PDF và Word) ----------------------------
    Khối: sec(tiêu đề mục) · para(đoạn) · kv(nhãn: giá trị) · table · photos · box(ô trống/ô ghi) · sig(khung ký) · note */
 function unitOf(r,p,who){ return who==="Nhà thầu"?(r.nhaThau||"Nhà thầu"):who==="Tư vấn giám sát"?(p.tvgs||DON_VI_TVGS_MAC_DINH):who==="Chủ đầu tư"?(p.cdt||"Chủ đầu tư"):who; }
@@ -1590,13 +1610,13 @@ function buildModel(r){
   }
   B.forEach(b=>{ if(b.t==="sig") b.parties.forEach(x=>{ const g=x.k&&(r._ky?r._ky[x.k]:sigValid(r,x.k)); if(g){ x.img=g.img; x.luc=g.luc; } }); });
   const ma=r._ma!==undefined?r._ma:maXacThuc(r);
-  return {p,title,so:r.so,ngay:r.ngay,gio:r.gio,info:info.filter(Boolean),blocks:B,foot:`${isVP(p)&&L==="GN"?"Biên bản giao nhận":LOAI_OF(L).day} – ${isVP(p)?(p.tvgs||DON_VI_TVGS_MAC_DINH):p.ten}`,nguoiLap:r.nguoiLap,ma,coKy:!!ma};
+  return {p,title,so:r.so,ngay:r.ngay,gio:r.gio,info:info.filter(Boolean),blocks:B,foot:`${isVP(p)&&L==="GN"?"Biên bản giao nhận":LOAI_OF(L).day} – ${isVP(p)?(p.tenDayDu||p.tvgs||DON_VI_TVGS_MAC_DINH):p.ten}`,nguoiLap:r.nguoiLap,ma,coKy:!!ma};
 }
 
 /* ---------------------------- BẢN IN HTML (xem trước + In/PDF) ---------------------------- */
 function htmlOf(m){
   const p=m.p; let h=`<div class="sheet">
-   <div class="hd"><img src="${LOGO}"><div class="pj">${isVP(p)?`<b>${esc((p.tvgs||DON_VI_TVGS_MAC_DINH).toUpperCase())}</b>`:`<b>Dự án: ${esc(p.ten)}</b>${p.diaDiem?`<span>Địa điểm: ${esc(p.diaDiem)}</span>`:""}${p.cdt?`<br><span>Chủ đầu tư: ${esc(p.cdt)}</span>`:""}`}</div></div>
+   <div class="hd"><img src="${LOGO}"><div class="pj">${isVP(p)?`<b>${esc((p.tenDayDu||p.tvgs||DON_VI_TVGS_MAC_DINH).toUpperCase())}</b><span>${lienHeVP(p).map(esc).join("<br>")}</span>`:`<b${tenDai(p)?` style="font-size:${String(p.ten).length>45?"9":"10.5"}pt"`:""}>Dự án: ${esc(p.ten)}</b>${p.tenDayDu&&p.tenDayDu!==p.ten?`<span>${esc(p.tenDayDu)}</span><br>`:""}${p.diaDiem?`<span>Địa điểm: ${esc(p.diaDiem)}</span>`:""}${p.cdt?`<br><span>Chủ đầu tư: ${esc(p.cdt)}</span>`:""}`}</div></div>
    <div class="ttl"><h3>${esc(m.title)}</h3><div class="no">Số: <b>${esc(m.so||"……")}</b><br>Ngày lập: <b>${viDate(m.ngay)}</b>${m.gio?` – ${esc(m.gio)}`:""}</div></div>
    <table class="inf">${m.info.map(([k,v,b])=>`<tr><td class="k">${esc(k)}</td><td>${b?`<b>${esc(v)}</b>`:esc(v)}</td></tr>`).join("")}</table>`;
   for(const b of m.blocks){
@@ -1635,7 +1655,7 @@ async function docxOf(m){
   const BD=v=>["top","left","bottom","right"].map(s=>`<w:${s} w:val="${v}" w:sz="4" w:space="0" w:color="777777"/>`).join("");
   const tbl=(rows,widths,o={})=>`<w:tbl><w:tblPr><w:tblW w:w="${W}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>${o.border===false?["top","left","bottom","right","insideH","insideV"].map(s=>`<w:${s} w:val="nil"/>`).join(""):["top","left","bottom","right","insideH","insideV"].map(s=>`<w:${s} w:val="single" w:sz="4" w:space="0" w:color="777777"/>`).join("")}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map(w=>`<w:gridCol w:w="${Math.round(w)}"/>`).join("")}</w:tblGrid>${rows.map(rw=>`<w:tr>${o.cant?"<w:trPr><w:cantSplit/></w:trPr>":""}${rw.map((c,i)=>`<w:tc><w:tcPr><w:tcW w:w="${Math.round(widths[i])}" w:type="dxa"/>${c.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${c.fill}"/>`:""}${c.nob?`<w:tcBorders>${BD("nil")}</w:tcBorders>`:c.bd?`<w:tcBorders>${BD("single")}</w:tcBorders>`:""}${c.v?`<w:vAlign w:val="${c.v}"/>`:""}</w:tcPr>${c.x||para("",{after:0})}</w:tc>`).join("")}</w:tr>`).join("")}</w:tbl>`;
   let body="";
-  const pj=isVP(p)?para(run(String(p.tvgs||DON_VI_TVGS_MAC_DINH).toUpperCase(),{b:true,color:IND,sz:24}),{after:0}):para(run("DỰ ÁN: "+String(p.ten||"").toUpperCase(),{b:true,color:IND,sz:24}),{after:20})+(p.diaDiem?para(run("Địa điểm: "+p.diaDiem,{sz:21}),{after:0}):"")+(p.cdt?para(run("Chủ đầu tư: "+p.cdt,{sz:21}),{after:0}):"");
+  const pj=isVP(p)?para(run(String(p.tenDayDu||p.tvgs||DON_VI_TVGS_MAC_DINH).toUpperCase(),{b:true,color:IND,sz:24}),{after:0})+lienHeVP(p).map(t=>para(run(t,{sz:20}),{after:0})).join(""):para(run("DỰ ÁN: "+String(p.ten||"").toUpperCase(),{b:true,color:IND,sz:tenDai(p)?(String(p.ten).length>45?18:21):24}),{after:20})+(p.tenDayDu&&p.tenDayDu!==p.ten?para(run(p.tenDayDu,{sz:21}),{after:0}):"")+(p.diaDiem?para(run("Địa điểm: "+p.diaDiem,{sz:21}),{after:0}):"")+(p.cdt?para(run("Chủ đầu tư: "+p.cdt,{sz:21}),{after:0}):"");
   body+=tbl([[{x:para(await pic(LOGO,30*MM,16*MM),{after:0}),nob:true,v:"center"},{x:pj,nob:true,v:"center"}]],[2000,W-2000],{border:false});
   body+=para("",{after:60,bottom:true});
   body+=tbl([[{x:para(run(m.title,{b:true,color:IND,sz:m.title.length>32?28:34}),{after:0}),nob:true,v:"bottom"},
@@ -1939,21 +1959,28 @@ async function renderRecords(){
 let editingPj=null;
 function renderProjects(){
   const ps=projects();
-  $("#pjList").innerHTML=ps.length?ps.map(p=>`<div class="list-item"><div class="m"><div class="so">${esc(p.ten)}</div><div class="meta">${esc(p.diaDiem||"")}${p.cdt?" · CĐT: "+esc(p.cdt):""}</div><div class="meta">${(p.nhaThau||[]).length} nhà thầu · ${Object.values(p.nguoi||{}).flat().length} người</div></div>
-   <div class="btns" style="flex-direction:column">${p.vanPhong?`<span class="badge">Có sẵn</span>`:`<button class="btn s o" data-pedit="${p.id}">Sửa</button><button class="btn s c" data-pshare="${p.id}">Gửi cho anh em</button><button class="btn s d" data-pdel="${p.id}">Xóa</button>`}</div></div>`).join("")
+  $("#pjList").innerHTML=ps.length?ps.map(p=>`<div class="list-item"><div class="m"><div class="so">${esc(p.ten)}${tenDai(p)?` <span class="badge" style="background:#fde68a;color:#7c2d12">Đặt tên ngắn</span>`:""}</div>${p.tenDayDu&&p.tenDayDu!==p.ten?`<div class="meta">${esc(p.tenDayDu)}</div>`:""}<div class="meta">${esc(p.diaDiem||"")}${p.cdt?" · CĐT: "+esc(p.cdt):""}</div><div class="meta">${(p.nhaThau||[]).length} nhà thầu · ${Object.values(p.nguoi||{}).flat().length} người</div></div>
+   <div class="btns" style="flex-direction:column">${p.vanPhong?`<span class="badge">Có sẵn</span><button class="btn s o" data-pedit="${p.id}">Sửa</button>`:`<button class="btn s o" data-pedit="${p.id}">Sửa</button><button class="btn s c" data-pshare="${p.id}">Gửi cho anh em</button><button class="btn s d" data-pdel="${p.id}">Xóa</button>`}</div></div>`).join("")
    :`<div class="hint">Chưa có dự án.</div>`;
 }
 function editProject(p){
   editingPj=normProject(p||blankProject()); $("#pjEdit").classList.remove("hidden"); $("#pjImportBox").classList.add("hidden"); $("#pjShareBox").classList.add("hidden");
   $("#pjEditTitle").textContent=p?"Sửa hồ sơ dự án":"Dự án mới";
-  $("#pTen").value=editingPj.ten; $("#pDiaDiem").value=editingPj.diaDiem; $("#pCdt").value=editingPj.cdt; $("#pTvgs").value=editingPj.tvgs; $("#pVaiTro").innerHTML=VAI_TRO_TEXO.map(v=>`<option value="${v.k}">${esc(v.ten)}</option>`).join(""); $("#pVaiTro").value=editingPj.vaiTro||"TVGS";
+  const vp=!!editingPj.vanPhong; $("#pTen").value=tenDai(editingPj)?"":editingPj.ten; $("#pTenDayDu").value=editingPj.tenDayDu||"";
+  ["#pTen","#pTenDayDu","#pDiaDiem","#pTvgs"].forEach(s=>{ $(s).disabled=vp; }); if(vp) $("#pTen").value=editingPj.ten;
+  $("#pVpNote").classList.toggle("hidden",!vp); $("#pCdtBox").classList.toggle("hidden",vp); $("#lblDiaDiem").textContent=vp?"Địa chỉ":"Địa điểm";
+  $("#pVpLienHe").classList.toggle("hidden",!vp); $("#pVpLienHe").textContent=vp?`ĐT: ${VAN_PHONG.dt} · Email: ${VAN_PHONG.email}`:"";
+  const dem=()=>{ $("#pTenDem").textContent=vp?"":`(${$("#pTen").value.length}/${TEN_NGAN_MAX} ký tự)`; }; $("#pTen").oninput=dem; dem(); if(tenDai(editingPj)) toast("Tên cũ dài hơn 30 ký tự đã chuyển sang ô Tên đầy đủ – anh/chị đặt thêm tên ngắn.");
+  $("#pDiaDiem").value=editingPj.diaDiem; $("#pCdt").value=editingPj.cdt; $("#pTvgs").value=editingPj.tvgs; $("#pVaiTro").innerHTML=VAI_TRO_TEXO.map(v=>`<option value="${v.k}">${esc(v.ten)}</option>`).join(""); $("#pVaiTro").value=editingPj.vaiTro||"TVGS";
   $("#pNhaThau").value=editingPj.nhaThau.join("\n"); $("#pNguoiNT").value=editingPj.nguoi.NT.join("\n"); $("#pNguoiTVGS").value=editingPj.nguoi.TVGS.join("\n"); $("#pNguoiCDT").value=editingPj.nguoi.CDT.join("\n");
   $("#pjEdit").scrollIntoView({behavior:"smooth"}); $("#pTen").focus();
 }
 const lines=s=>[...new Set(s.split(/\n/).map(x=>x.trim()).filter(Boolean))];
 function saveProjectUI(){
-  const ten=$("#pTen").value.trim(); if(!ten){toast("Nhập tên dự án.");return;}
-  Object.assign(editingPj,{ten,diaDiem:$("#pDiaDiem").value.trim(),cdt:$("#pCdt").value.trim(),tvgs:$("#pTvgs").value.trim()||DON_VI_TVGS_MAC_DINH,vaiTro:$("#pVaiTro").value||"TVGS",nhaThau:lines($("#pNhaThau").value)});
+  const ten=$("#pTen").value.trim().replace(/\s+/g," "); if(!ten){toast("Nhập tên ngắn dự án (tối đa 30 ký tự).");$("#pTen").focus();return;}
+  if(ten.length>TEN_NGAN_MAX){toast(`Tên ngắn tối đa ${TEN_NGAN_MAX} ký tự – phần dài để ở ô Tên đầy đủ.`);return;}
+  if(editingPj.vanPhong){ Object.assign(editingPj,{vaiTro:$("#pVaiTro").value||"TVGS",nhaThau:lines($("#pNhaThau").value)}); }
+  else Object.assign(editingPj,{ten,tenDayDu:$("#pTenDayDu").value.trim().replace(/\s+/g," "),diaDiem:$("#pDiaDiem").value.trim(),cdt:$("#pCdt").value.trim(),tvgs:$("#pTvgs").value.trim()||DON_VI_TVGS_MAC_DINH,vaiTro:$("#pVaiTro").value||"TVGS",nhaThau:lines($("#pNhaThau").value)});
   editingPj.nguoi.NT=lines($("#pNguoiNT").value); editingPj.nguoi.TVGS=lines($("#pNguoiTVGS").value); editingPj.nguoi.CDT=lines($("#pNguoiCDT").value);
   const ps=projects(); const i=ps.findIndex(x=>x.id===editingPj.id); if(i>=0) ps[i]=editingPj; else ps.push(editingPj); saveProjects(ps);
   const doi = bb && (!bb.projectId || i<0) && bb.projectId!==editingPj.id; if(doi) bb.projectId=editingPj.id;
@@ -2103,7 +2130,7 @@ function goiPhieu(r0,trangThai){
   const laTexo=t=>/texo/i.test(t||"");
   const doiTac = r.nhaThau || (r.loai==="GN" ? [r.x.dvGiao,r.x.dvNhan].filter(t=>t&&!laTexo(t)).join(" / ") : r.loai==="RF" ? r.x.guiToi : "");
   return { khoa:r.id, so:r.so, loai:r.loai==="RF"?(r.x.rf||"RFI"):LOAI_NGAN[r.loai]||r.loai, ngay:r.ngay, gio:r.gio,
-    duAn:p.vanPhong?"Văn phòng TEXO":(p.ten||""), nguoi:r.nguoiLap, dv:donViCuaToi()||"", doiTac, viTri:r.viTri,
+    duAn:p.ten||"", nguoi:r.nguoiLap, dv:donViCuaToi()||"", doiTac, viTri:r.viTri,
     chuDe:noiDungCua(r), veViec:r.veViec, noiDung:nd, yKien:yk, mucDo:r.loai==="NCR"?r.x.mucDo:"",
     han:r.loai==="RF"?(r.x.hanTL||""):(r.thoiHan||""),
     tinhTrang:r.loai==="NCR"?(r.x.ketQua?"Đã đóng":"Đang mở"):"",
@@ -2313,13 +2340,13 @@ function isoOf(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getD
 function dOf(iso){ const [y,m,d]=iso.split("-").map(Number); return new Date(y,m-1,d); }
 function congNgay(iso,n){ const d=dOf(iso); d.setDate(d.getDate()+n); return isoOf(d); }
 function thuNgay(iso){ return THU[dOf(iso).getDay()]+", "+viDate(iso); }
-function tenDA(id){ if(!id) return ""; const p=projects().find(x=>x.id===id); return p?(p.vanPhong?"Văn phòng":p.ten):"(dự án đã xóa)"; }
+function tenDA(id){ if(!id) return ""; const p=projects().find(x=>x.id===id); return p?p.ten:"(dự án đã xóa)"; }
 async function phieuTrongKy(tu,den){ return (await DB.all()).map(normRec).filter(r=>r.so&&r.ngay>=tu&&r.ngay<=den&&laCuaToi(r)).sort((a,b)=>(a.ngay+a.gio).localeCompare(b.ngay+b.gio)); }
 
 function renderNkForm(){
   $("#nkNgay").value=NK.ngay; $("#nkThu").textContent=THU[dOf(NK.ngay).getDay()]+(NK.ngay===todayISO()?" · hôm nay":"");
   const ps=[...projects().filter(p=>!p.vanPhong),...projects().filter(p=>p.vanPhong)], cur=$("#nkDuAn").value;
-  $("#nkDuAn").innerHTML=`<option value="">— Không theo dự án —</option>`+ps.map(p=>`<option value="${p.id}">${esc(p.vanPhong?"Văn phòng TEXO":p.ten)}</option>`).join("");
+  $("#nkDuAn").innerHTML=`<option value="">— Không theo dự án —</option>`+ps.map(p=>`<option value="${p.id}">${esc(tenChon(p))}</option>`).join("");
   $("#nkDuAn").value = ps.some(p=>p.id===cur) ? cur : (store.get("settings",{}).lastProject||"");
   $("#nkNhom").innerHTML=NK_NHOM.map(n=>`<button type="button" class="chip${NK.nhom===n?" on":""}" data-n="${esc(n)}">${esc(n)}</button>`).join("");
   $("#btnNkGhi").textContent=NK.sua?"✔ Lưu sửa":"＋ Ghi vào nhật ký"; $("#btnNkHuySua").classList.toggle("hidden",!NK.sua);
@@ -2496,7 +2523,7 @@ async function duLieuBaoCao(loai,khoa){
   return {loai,khoa,tu,den,nhan,h,T,ghi,so,bam};
 }
 function luuGhiBC(loai,khoa){ const a=store.get("bcGhi",{}); a[loai+":"+khoa]={nhanXet:$("#bcNhanXet").value.trim(),keHoach:$("#bcKeHoach").value.trim()}; store.set("bcGhi",a); }
-const P_VP = () => ({vanPhong:true,tvgs:DON_VI_TVGS_MAC_DINH,ten:""});
+const P_VP = () => normProject({id:VAN_PHONG.id,vanPhong:true});
 async function modelBaoCao(loai,khoa){
   const B=await duLieuBaoCao(loai,khoa), {T,h,ghi}=B, blocks=[]; let n=0;
   const sec=t=>blocks.push({t:"sec",text:`${++n}. ${t}`}), para=t=>blocks.push({t:"para",text:t});
@@ -2676,7 +2703,7 @@ async function showApp(){
   $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
   const old=store.get("draft",null); if(old&&old.id&&!store.get("draft_BBHT",null)){ store.set("draft_BBHT",{...old,loai:"BBHT",anh:[]}); } if(old) store.del("draft");
   // gộp tên trùng sẵn có trong dữ liệu cũ
-  if(!projects().some(p=>p.vanPhong)){ const ps=projects(); ps.push({...blankProject(),id:VAN_PHONG.id,ten:VAN_PHONG.ten,vanPhong:true}); saveProjects(ps); }
+  if(!projects().some(p=>p.vanPhong)){ const ps=projects(); ps.push(normProject({...blankProject(),id:VAN_PHONG.id,vanPhong:true})); saveProjects(ps); }
   const ps0=projects(), ps1=ps0.map(normProject); if(JSON.stringify(ps0)!==JSON.stringify(ps1)) saveProjects(ps1);
   const s=store.get("settings",{}); if(s.nguoiLapList){ s.nguoiLapList=uniqList(s.nguoiLapList); store.set("settings",s); }
   bb=await loadDraft(s.lastLoai||"BBHT"); _dk[bb.loai]=_phKey();
